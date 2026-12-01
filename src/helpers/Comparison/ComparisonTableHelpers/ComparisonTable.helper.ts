@@ -93,19 +93,11 @@ const getValueByKey = (object: Item, key: string): string | string[] | ImageFiel
           ),
         };
       }
-      // In order to render product type links we need to lookup for windowsProductTypes or doorsProductTypes key
+      // Product Type rows (windowsProductTypes / doorsProductTypes) list each product in the
+      // series by its own name, linked to its PDP — same as the Within Series chart.
       if (key === 'windowsProductTypes' || key === 'doorsProductTypes') {
         const typeList = (object.fields?.[key] as any[] | undefined) ?? [];
-        return typeList.map((item: any) => {
-          const productTypeLookupFields = getProductTypeLookupField(item);
-          if (productTypeLookupFields && item.fields?.[productTypeLookupFields]) {
-            return {
-              href: item.fields.productDetailPageLink.value.href,
-              text: item.fields?.[productTypeLookupFields]?.fields.productTypeName.value,
-            };
-          }
-          return console.log(`${productTypeLookupFields} field does not exist in`, item);
-        });
+        return typeList.map(getProductTypeLink).filter(Boolean);
       }
 
       type FieldRecord = Record<string, { value?: unknown }>;
@@ -245,6 +237,28 @@ const ProductTypeConstants = {
   Window: 'windowProductType',
   'Sandbox Exterior Door': 'exteriorDoorProductType',
   'Sandbox Window': 'exteriorDoorProductType',
+};
+
+/**
+ * Display entry for one product in a series' Product Type row. Text is the GPDS
+ * "Product Name" (e.g. "Narroline® Gliding Patio Door"), falling back to the
+ * category name only when productName isn't authored. Returns a link when the
+ * product has a PDP link, plain text otherwise, and undefined when there's no name.
+ */
+export const getProductTypeLink = (
+  product: any
+): { href: string; text: string } | string | undefined => {
+  const lookupField = getProductTypeLookupField(product);
+  const productName = (product?.fields?.productName?.value as string | undefined)?.trim();
+  const categoryName = lookupField
+    ? (product?.fields?.[lookupField]?.fields?.productTypeName?.value as string | undefined)?.trim()
+    : undefined;
+  const text = productName || categoryName;
+  if (!text) {
+    return undefined;
+  }
+  const href = product?.fields?.productDetailPageLink?.value?.href as string | undefined;
+  return href ? { href, text } : text;
 };
 
 export const getProductTypeLookupField = (product: any): string | undefined => {
