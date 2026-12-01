@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { PRICE_RANGE_RE } from 'helpers/Comparison/price-range';
 import React, { useState } from 'react';
 
+import { PRICE_RANGE_RE } from '../price-range';
 import { pickRaw } from './WithinSeriesChart.helper';
 
 const PRICE_LEVEL_MAX = 5;

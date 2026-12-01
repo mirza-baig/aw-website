@@ -1,3 +1,4 @@
+import awClientConfig from 'aw.config';
 import { getCookie, setCookie } from 'cookies-next';
 
 const coveoAccessTokenCookieName = 'ew_coveoAccessToken';
@@ -8,7 +9,7 @@ export const getAccessToken = async (organizationId: string): Promise<string> =>
   };
 
   const response = await fetch(
-    `/api/aw/coveo/access-token?organizationid=${organizationId}`,
+    `${awClientConfig.app.assetPrefix}/api/aw/coveo/access-token?organizationid=${organizationId}`,
     requestOptions
   );
 

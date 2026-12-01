@@ -9,7 +9,7 @@ import { ComponentProps } from 'lib/component-props';
 import { useCurrentScreenType } from 'lib/utils/get-screen-type';
 import { getEnum } from 'lib/utils/sitecore-utils/get-enum';
 import useExperienceEditor from 'lib/utils/use-experience-editor';
-import { JSX, ReactNode, useState } from 'react';
+import { JSX, ReactNode, useId, useState } from 'react';
 
 import { Sitecore } from '.sitecore/AndersenWindows.model';
 
@@ -52,6 +52,7 @@ type AccordionProps = { title: string; children: ReactNode };
 
 function Accordion({ title, children }: Readonly<AccordionProps>): JSX.Element {
   const [isOpen, setOpen] = useState(false);
+  const panelId = useId();
   const headerClass = isOpen
     ? 'open [&_span]:after:-rotate-90 [&_span]:after:transition-all [&_span]:after:duration-100'
     : '[&_span]:after:rotate-90 [&_span]:after:transition-all [&_span]:after:duration-100';
@@ -61,15 +62,18 @@ function Accordion({ title, children }: Readonly<AccordionProps>): JSX.Element {
 
   return (
     <div>
-      <div
-        className={`border-t border-solid border-t-white py-xs ${headerClass}`}
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        className={`link-button block w-full cursor-pointer text-left ${headerClass}`}
         onClick={() => setOpen(!isOpen)}
       >
-        <span className="flex items-center justify-between text-small font-heavy uppercase leading-[14px] after:text-base after:content-['\276F'] ml:text-xxs ">
+        <span className="flex items-center justify-between border-t border-solid border-t-white py-xs text-small leading-[14px] font-heavy uppercase after:text-base after:content-['❯'] ml:text-xxs ">
           {title}
         </span>
-      </div>
-      <div className={`accordion-item ${bodyClass}`}>
+      </button>
+      <div id={panelId} className={`accordion-item ${bodyClass}`}>
         <div>{children}</div>
       </div>
     </div>
@@ -104,7 +108,7 @@ function NavGroupDesktop({ menu }: Readonly<NavGroupProps>): JSX.Element {
   const children = menu.fields?.children ?? [];
   return (
     <>
-      <div className="mb-xxxs font-sans text-xxs font-heavy uppercase leading-none">
+      <div className="mb-xxxs font-sans text-xxs leading-none font-heavy uppercase">
         <Text tag={'span'} field={menu.fields?.navGroupTitle} />
       </div>
       <ul className="flex flex-col">
@@ -149,7 +153,7 @@ function SocialLinks({ items, isEE }: Readonly<SocialLinksProps>): JSX.Element {
         }
         const key = (link.value.href as string) || `social-${i}`;
         return (
-          <div key={key} className="mr-xxs mt-xxxs">
+          <div key={key} className="mt-xxxs mr-xxs">
             {isEE ? (
               <SvgIcon icon={icon} />
             ) : (
@@ -221,17 +225,12 @@ export function AWFooterClient(props: AWFooterClientProps): JSX.Element {
   const footerMenuArray = getMenuChildren(findMenuByTitle(navGroup, 'footerMenu'));
   const privacyMenuArray = getMenuChildren(findMenuByTitle(navGroup, 'privacyMenu'));
 
-  const isExpandedFooterLayout =
-    props.websiteStaticState.featureFlags.releaseFooterExpandedLayout === true;
   const navGroupCount = footerMenuArray?.length ?? 0;
   const desktopNavGroupWidthClass = getDesktopNavGroupWidthClass(navGroupCount);
 
-  const footerMenuContainerClass = isExpandedFooterLayout
-    ? 'flex w-full max-mmd:flex-col max-mmd:border-b max-mmd:border-solid max-mmd:border-b-white mmd:flex-wrap mmd:gap-y-l ml:shrink ml:grow ml:basis-0'
-    : 'flex w-full max-ml:flex-col max-ml:border-b max-ml:border-solid max-ml:border-b-white ml:shrink ml:grow ml:basis-0';
-  const footerMenuItemClass = isExpandedFooterLayout
-    ? `flex flex-col mmd:pr-xxs mmd:max-ml:w-[33.333%] ${desktopNavGroupWidthClass}`
-    : 'flex flex-col ml:w-[20%] ml:pr-xxs';
+  const footerMenuContainerClass =
+    'flex w-full max-mmd:flex-col max-mmd:border-b max-mmd:border-solid max-mmd:border-b-white mmd:flex-wrap mmd:gap-y-l ml:shrink ml:grow ml:basis-0';
+  const footerMenuItemClass = `flex flex-col mmd:pr-xxs mmd:max-ml:w-[33.333%] ${desktopNavGroupWidthClass}`;
 
   return (
     <div

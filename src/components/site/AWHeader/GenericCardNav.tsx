@@ -1,7 +1,7 @@
 import { Text } from '@sitecore-content-sdk/nextjs';
 import classNames from 'classnames';
 import ButtonPrimary from 'helpers/Button/buttons/btn--primary';
-import { CTASection } from 'helpers/LinkWrapper/LinkWrapper';
+import LinkWrapper, { CTASection } from 'helpers/LinkWrapper/LinkWrapper';
 import ImageWrapper from 'helpers/Media/ImageWrapper';
 import { RichTextWrapper } from 'helpers/RichTextWrapper';
 import { JSX } from 'react';
@@ -62,21 +62,39 @@ const GenericCardNav = ({
 
   return (
     <div
-      className={classNames('cta-box group flex flex-col w-full', fullHeight ? 'h-full' : 'h-auto')}
+      className={classNames('cta-box group flex w-full flex-col', fullHeight ? 'h-full' : 'h-auto')}
     >
-      {hasImage && (
-        <div className={classNames('relative w-full overflow-hidden shrink-0', aspectClass)}>
-          <ImageWrapper
-            image={image}
-            additionalDesktopClasses="w-full"
-            additionalMobileClasses="w-full"
-          />
-        </div>
-      )}
+      {hasImage &&
+        (hasLink ? (
+          // Image is clickable using the same destination as CTA Link 1
+          <LinkWrapper
+            field={link}
+            ariaLabel={{ value: link?.value?.text ?? title?.value ?? 'CTA Image' }}
+            suppressLinkText
+            ctaSection={ctaSection}
+            className="block w-full shrink-0"
+          >
+            <div className={classNames('relative w-full overflow-hidden', aspectClass)}>
+              <ImageWrapper
+                image={image}
+                additionalDesktopClasses="w-full"
+                additionalMobileClasses="w-full"
+              />
+            </div>
+          </LinkWrapper>
+        ) : (
+          <div className={classNames('relative w-full shrink-0 overflow-hidden', aspectClass)}>
+            <ImageWrapper
+              image={image}
+              additionalDesktopClasses="w-full"
+              additionalMobileClasses="w-full"
+            />
+          </div>
+        ))}
 
       {isImageOnlyWithCta && (
         <div
-          className={classNames('flex justify-center -mb-4 relative z-10', ctaClasses)}
+          className={classNames('relative z-10 -mb-4 flex justify-center', ctaClasses)}
           style={{
             transform: mobileCtaVariant
               ? 'translateY(calc(calc(1 / 2 * 76%) * -3))'
@@ -93,12 +111,12 @@ const GenericCardNav = ({
 
       {/* ── Text + CTA (renders if title, description, or fallback CTA present) ── */}
       {(hasText || (hasLink && !isImageOnlyWithCta)) && (
-        <div className="flex flex-col flex-1 pt-3">
+        <div className="flex flex-1 flex-col pt-3">
           {hasTitle && (
             <Text
               tag="h3"
               field={title}
-              className="text-[16px] font-bold leading-snug tracking-tight text-gray-900 mb-1"
+              className="mb-1 text-[16px] leading-snug font-bold tracking-tight text-gray-900"
             />
           )}
 

@@ -38,6 +38,7 @@ type SetAbandonSessionProps = {
   abandonPayloadKey?: string;
   abandonEventTriggered?: string;
   payload?: unknown;
+  gtmFormName?: string;
 };
 
 export const setAbandonSession = ({
@@ -47,6 +48,7 @@ export const setAbandonSession = ({
   abandonPayloadKey,
   abandonEventTriggered,
   payload,
+  gtmFormName,
 }: SetAbandonSessionProps) => {
   if (!activeJourneyKey || !abandonPayloadKey) {
     return;
@@ -63,6 +65,7 @@ export const setAbandonSession = ({
       prevPath: globalThis.location.pathname,
       eventType: abandonEventType,
       payloadKey: abandonPayloadKey,
+      gtmFormName: gtmFormName,
     }),
     [abandonPayloadKey]: JSON.stringify(payload),
   });

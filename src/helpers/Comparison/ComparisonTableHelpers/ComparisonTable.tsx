@@ -21,7 +21,10 @@ import { ComparisonSeriesChart } from './ComparisonSeriesChart';
 import {
   ComparisonTableProductsProps,
   getComparisonObject,
+  getSeriesChartType,
   groupProductStyles,
+  SeriesChartType,
+  SeriesChartTypeFields,
 } from './ComparisonTable.helper';
 import {
   CategoryDataProps,
@@ -38,7 +41,8 @@ export type ComparisonTableSeriesProps = ComponentProps &
   Omit<Sitecore.Components.Product.ComparisonTable.ComparisonSeriesTable, 'fields'> & {
     fields?: Sitecore.Components.Product.ComparisonTable.ComparisonSeriesTable['fields'] &
       ComparisonSeriesChartFields &
-      WithinSeriesChartFields;
+      WithinSeriesChartFields &
+      SeriesChartTypeFields;
   };
 
 export const ComparisonTable = (
@@ -122,24 +126,15 @@ export const ComparisonTable = (
   if (!originalComparisonObject || !props.fields) {
     return <></>;
   }
+  if (!isProductComparison) {
+    const seriesProps = props as ComparisonTableSeriesProps;
+    const seriesChartType = getSeriesChartType(seriesProps.fields?.seriesChartType);
 
-  //   const enableWithinSeriesLayout =
-  //     !!(props.fields as WithinSeriesChartFields).enableWithinSeriesLayout?.value;
-  //   const enableRedesignedLayout =
-  //     !!(props.fields as ComparisonSeriesChartFields).enableRedesignedLayout?.value;
-
-  const enableWithinSeriesLayout = true;
-  const enableRedesignedLayout = false;
-
-  // "Within series" compare chart: the reader picks Windows or Doors and a
-  // series, and the columns become the products that make up that series.
-  if (!isProductComparison && enableWithinSeriesLayout) {
-    return <WithinSeriesChart {...(props as ComparisonTableSeriesProps)} />;
-  }
-
-  // Redesigned series compare chart: one card per series.
-  if (!isProductComparison && enableRedesignedLayout) {
-    return <ComparisonSeriesChart {...(props as ComparisonTableSeriesProps)} />;
+    // Series-vs-Series: one card per series.
+    if (seriesChartType === SeriesChartType.SeriesVsSeries) {
+      return <ComparisonSeriesChart {...seriesProps} />;
+    }
+    return <WithinSeriesChart {...seriesProps} />;
   }
 
   const isMobile = currentScreenWidth <= getBreakpoint('ml');
@@ -322,13 +317,12 @@ export const ComparisonTable = (
           maxTableWidth[(comparisonObject?.seriesTitles?.length as VisibleNumberOfSeries) ?? 6],
           originalComparisonObject.seriesTitles.length === 6 &&
             (comparisonObject?.seriesTitles?.length as VisibleNumberOfSeries) === 5 &&
-            'ml:!col-start-1'
+            'ml:col-start-1!'
         )}
       >
         {/* Product style selector */}
         {originalGroupedProducts?.productStyles?.length > 1 && isProductSelectorVisible && (
           <>
-            <h1> 333333333 - products </h1>
             <ModalWrapper
               isModalOpen={
                 originalGroupedProducts?.productStyles?.length > 1 && isProductSelectorVisible

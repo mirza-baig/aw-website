@@ -1,7 +1,7 @@
 import { Field } from '@sitecore-content-sdk/nextjs';
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import { findFieldsByIds } from 'lib/custom-forms/FormActions';
 import { FormFieldProps } from 'lib/custom-forms/FormFieldProps';
-import TagManager from 'react-gtm-module';
 
 import { BaseSubmitAction, BaseSubmitProps, ExecutionResult } from '../BaseSubmitAction';
 import { Sitecore } from '.sitecore/AndersenWindows.model';
@@ -19,13 +19,11 @@ export class SendGTMEvent extends BaseSubmitAction {
   override actionFieldsProps: ExtendedActionFieldProps = this.actionFieldsProps;
 
   override async executeAction(): Promise<ExecutionResult> {
-    TagManager.dataLayer({
-      dataLayer: {
-        event: this.actionFieldsProps?.gtmEventName?.value ?? '',
-        form_name: this.formProps?.fields?.formName?.value ?? '',
-        ...this.getAdditionalParametersToSend(),
-        form_submit_text: this.submitButtonProps?.fields?.label?.value ?? '',
-      },
+    pushToDataLayer({
+      event: this.actionFieldsProps?.gtmEventName?.value ?? '',
+      form_name: this.formProps?.fields?.formName?.value ?? '',
+      ...this.getAdditionalParametersToSend(),
+      form_submit_text: this.submitButtonProps?.fields?.label?.value ?? '',
     });
 
     return {

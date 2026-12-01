@@ -1,6 +1,6 @@
 import { isEqualIgnoreCase } from 'lib/utils/string-utils/is-equal-ignore-case';
 
-import { Environments } from './environments';
+import { Environments, LegacyEnvironments } from './environments';
 import { Roles } from './roles';
 
 export class Environment {
@@ -18,7 +18,7 @@ export class Environment {
     roleName: Roles | string;
   }) {
     this.applicationName = applicationName;
-    this.environmentName = environmentName;
+    this.environmentName = LegacyEnvironments[environmentName?.toLowerCase()] ?? environmentName;
     this.roleName = roleName;
   }
 
@@ -34,12 +34,12 @@ export class Environment {
     return this.isEnvironment(Environments.production);
   }
 
-  isUat(): boolean {
-    return this.isEnvironment(Environments.uat);
+  isStage(): boolean {
+    return this.isEnvironment(Environments.stage);
   }
 
-  isDevelopment(): boolean {
-    return this.isEnvironment(Environments.development);
+  isTest(): boolean {
+    return this.isEnvironment(Environments.test);
   }
 
   isLocal(): boolean {

@@ -9,6 +9,13 @@ declare global {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     a2a_config: any;
   }
+
+  // AddToAny defines these on the browser global object; declared as global
+  // `var`s so they are reachable via `globalThis` (not only `window`).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  var a2a: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  var a2a_config: any;
 }
 
 /**

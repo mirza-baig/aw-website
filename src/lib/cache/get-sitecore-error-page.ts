@@ -12,7 +12,9 @@ type GetSitecoreErrorPageParams = {
  * Loads Sitecore error pages with Next.js Cache Components and the same tag strategy as
  * {@link getSitecorePage}, so webhook / `revalidateTag` flows can invalidate updated error experiences.
  */
-export async function getSitecoreErrorPage(params: GetSitecoreErrorPageParams): Promise<Page | null> {
+export async function getSitecoreErrorPage(
+  params: GetSitecoreErrorPageParams
+): Promise<Page | null> {
   'use cache';
 
   const { site, locale, code } = params;

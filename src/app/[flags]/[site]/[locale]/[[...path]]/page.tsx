@@ -6,6 +6,7 @@ import { getWebsiteStaticState } from 'lib/cache/get-website-static-state';
 import environment from 'lib/environment';
 import * as allFlags from 'lib/feature-flags/flags';
 import { loader } from 'lib/feature-flags/loader';
+import { getSocialMetadata } from 'lib/utils/nextjs-utils/get-social-metadata';
 import { getEnum } from 'lib/utils/sitecore-utils/get-enum';
 import { isNullOrEmpty } from 'lib/utils/string-utils/is-null-or-empty';
 import { isNullOrWhitespace } from 'lib/utils/string-utils/is-null-or-whitespace';
@@ -114,7 +115,8 @@ export const generateStaticParams = async () => {
 };
 
 function getDefaultFlagValues() {
-  const flags: Flag<unknown>[] = [], values: unknown[] = [];
+  const flags: Flag<unknown>[] = [],
+    values: unknown[] = [];
   Object.values(allFlags).forEach((flag) => {
     flags.push(flag);
     values.push(flag.defaultValue);
@@ -122,7 +124,6 @@ function getDefaultFlagValues() {
 
   return { flags, values };
 }
-
 
 type MetaRobots = 'Follow' | 'Index' | 'No Follow' | 'No Index';
 
@@ -185,14 +186,25 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       return acc;
     }, {}) ?? {};
 
+  // OPEN GRAPH (link preview thumbnails)
+  const socialMetadata = getSocialMetadata(fields, {
+    canonicalUrl,
+    canonicalHostName:
+      typeof siteInfo?.canonicalHostName === 'string' ? siteInfo.canonicalHostName : undefined,
+  });
+
   return {
     ...baseMetadata,
     title: fields?.pageTitle?.value ?? 'Page',
+    description: baseMetadata.description ?? socialMetadata.description,
     robots,
 
     alternates: {
       canonical: canonicalUrl,
     },
+
+    openGraph: { ...socialMetadata.openGraph, ...baseMetadata.openGraph },
+    twitter: socialMetadata.twitter,
 
     icons: {
       icon: [

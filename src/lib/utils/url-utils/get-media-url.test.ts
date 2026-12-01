@@ -1,7 +1,8 @@
 import { faker } from '@faker-js/faker';
 import { SiteInfo } from '@sitecore-content-sdk/content/site';
+import awClientConfig from 'aw.config';
 import { Environment } from 'lib/environment/environment';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { getMediaUrl, GetMediaUrlOptions, MediaUrlType } from './get-media-url';
 
@@ -133,6 +134,22 @@ describe('lib > utils > url-utils > get-media-url', () => {
         expect(getMediaUrl(...buildParams({ url, type: MediaUrlType.Relative, environment }))).toBe(
           `/-${relativeUrl}`
         );
+      });
+
+      describe('with an asset prefix', () => {
+        const originalAssetPrefix = awClientConfig.app.assetPrefix;
+        afterEach(() => {
+          awClientConfig.app.assetPrefix = originalAssetPrefix;
+        });
+
+        it('prepends the asset prefix', () => {
+          awClientConfig.app.assetPrefix = 'https://assets.example.com';
+          const relativeUrl = faker.system.filePath();
+          const url = `https://${faker.internet.domainName()}${relativeUrl}`;
+          expect(
+            getMediaUrl(...buildParams({ url, type: MediaUrlType.Relative, environment }))
+          ).toBe(`https://assets.example.com${relativeUrl}`);
+        });
       });
     });
   });

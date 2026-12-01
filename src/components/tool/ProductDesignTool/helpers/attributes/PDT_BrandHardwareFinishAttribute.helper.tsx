@@ -58,7 +58,12 @@ const BrandHardwareFinishAttribute = ({
           }
         )}
       </ul>
-      {viewModel.note && <p className={theme.disclaimer}>{viewModel.note}</p>}
+      {typeof viewModel.note === 'string' &&
+        (viewModel.note as unknown as string).split('\n').map((n: string, i: number) => (
+          <p key={String(viewModel.note) + String(i)} className={theme.disclaimer}>
+            {n}
+          </p>
+        ))}
     </div>
   );
 };

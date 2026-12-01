@@ -33,7 +33,7 @@ export const MainBackgroundTheme = (step: DesignToolStep): ThemeFile | MainBackg
     aw: {
       classes: {
         wrapper: `w-full h-full opacity-100 fixed top-0 z-[-1] hidden md:block`,
-        image: `w-full h-full object-cover object-center`,
+        image: `static w-full h-full object-cover object-center`,
         overlay: `w-full h-full bg-white absolute top-0 ${GetOverlayClass(step)}`,
       },
     },

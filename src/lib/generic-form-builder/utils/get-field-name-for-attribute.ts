@@ -28,8 +28,7 @@ export function getFieldNameForAttribute(
     nameField = item.fields[subfieldName] as Field<string> | undefined;
   } else {
     const fieldItem = attribute.fields['ef-value'] as unknown as
-      | Sitecore.FieldSets.Forms.FieldNameSettings
-      | undefined;
+      Sitecore.FieldSets.Forms.FieldNameSettings | undefined;
     nameField = fieldItem?.fields?.fieldName;
   }
 

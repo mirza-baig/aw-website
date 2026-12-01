@@ -1,8 +1,8 @@
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import { SitecoreIds } from 'lib/constants/sitecore-ids';
 import { getFieldNameForAttribute } from 'lib/generic-form-builder/utils/get-field-name-for-attribute';
 import { resolveAttributeValue } from 'lib/tracking/resolve-attribute-value';
 import { isNullOrWhitespace } from 'lib/utils/string-utils/is-null-or-whitespace';
-import TagManager from 'react-gtm-module';
 
 import { ActionProps, ActionResult } from '..';
 import { BaseSubmitAction } from '../base-submit-action';
@@ -49,14 +49,12 @@ export class SendGtmEvent extends BaseSubmitAction<SendGtmEventProps> {
       {} as Record<string, unknown>
     );
 
-    TagManager.dataLayer({
-      dataLayer: {
-        event: this.props.submitAction.fields?.gtmEventName.value ?? '',
-        form_name: props.formDetails.name ?? '',
-        ...this.getAdditionalParametersToSend(props),
-        ...attributeParams,
-        form_submit_text: props.submitButton?.fields?.label.value ?? '',
-      },
+    pushToDataLayer({
+      event: this.props.submitAction.fields?.gtmEventName.value ?? '',
+      form_name: props.formDetails.name ?? '',
+      ...this.getAdditionalParametersToSend(props),
+      ...attributeParams,
+      form_submit_text: props.submitButton?.fields?.label.value ?? '',
     });
 
     return { success: true, errorMessage: this.props.submitAction.fields?.errorMessage.value };

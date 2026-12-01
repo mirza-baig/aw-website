@@ -17,8 +17,7 @@ type PageMashupDynamicProps = ComponentProps &
   };
 
 export function PageMashupDynamicClient(props: PageMashupDynamicProps) {
-  const { fields } = props.fields;
-
+  const { fields } = props;
   return (
     <Component
       variant="full"
@@ -29,7 +28,13 @@ export function PageMashupDynamicClient(props: PageMashupDynamicProps) {
       rendering={props.rendering}
       params={props.params}
     >
-      <DynamicMashup fields={fields} rendering={props.rendering} params={props.params} boostingExpression={props.boostingExpression} filterExpression={props.filterExpression} />
+      <DynamicMashup
+        fields={fields}
+        rendering={props.rendering}
+        params={props.params}
+        boostingExpression={props.boostingExpression}
+        filterExpression={props.filterExpression}
+      />
     </Component>
   );
 }

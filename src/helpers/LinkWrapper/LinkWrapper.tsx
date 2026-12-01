@@ -3,6 +3,7 @@
 // Global
 import { event } from '@sitecore-content-sdk/events';
 import { Field, Link, LinkField } from '@sitecore-content-sdk/nextjs';
+import awClientConfig from 'aw.config';
 import { useModalIdContext } from 'lib/context/GenericModalIDContext';
 // Lib
 import useExperienceEditor from 'lib/utils/use-experience-editor';
@@ -46,17 +47,27 @@ const LinkWrapper = ({
 }: LinkWrapperProps): JSX.Element => {
   // Format field as LinkField for consistency
   const asLinkField = field?.value ? (field as LinkField) : { value: { ...field } };
+  const linkValue = {
+    ...asLinkField.value,
+  };
   // Sitecore doesn't do tel: links correctly, it appends http to it.  Remove that.
-  asLinkField.value.href = asLinkField.value.href?.replace('http://tel:', 'tel:');
+  linkValue.href = linkValue.href?.replace('http://tel:', 'tel:');
+
+  // Pages re-hosted on another domain (MetaLocator) must link back to the main site.
+  const linkOrigin = awClientConfig.app.linkOrigin;
+  if (linkOrigin && linkValue.href?.startsWith('/') && !linkValue.href.startsWith('//')) {
+    linkValue.href = `${linkOrigin}${linkValue.href}`;
+  }
+
 
   // Fix anchor being rendered twice for anchor linktypes in general link.  Fixed in Sitecore JSS v21, not fixed in v20.
   // Remove once on SitecoreJSS v21
   if (
-    asLinkField.value.linktype === 'anchor' &&
-    asLinkField.value.anchor &&
-    (asLinkField.value.href?.indexOf(asLinkField.value.anchor) || -1) >= 0
+    linkValue.linktype === 'anchor' &&
+    linkValue.anchor &&
+    (linkValue.href?.indexOf(linkValue.anchor) || -1) >= 0
   ) {
-    asLinkField.value.anchor = '';
+    linkValue.anchor = '';
   }
   const text = suppressLinkText ? '' : asLinkField?.value?.text;
   const target = asLinkField?.value?.target;
@@ -95,7 +106,7 @@ const LinkWrapper = ({
   };
 
   const gtmProps = ((): Record<string, string | null> => {
-    if (asLinkField.value.href?.includes('tel:')) {
+    if (linkValue.href?.includes('tel:')) {
       return {
         'data-gtm-click': '',
         'data-gtm-dl-event': 'click_to_call',
@@ -149,7 +160,7 @@ const LinkWrapper = ({
   }
 
   // If no content is present, don't print
-  if (!suppressLinkText && !asLinkField.value.text && !asLinkField.value.href) {
+  if (!suppressLinkText && !linkValue.text && !linkValue.href) {
     return <></>;
   }
 

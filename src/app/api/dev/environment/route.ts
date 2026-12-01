@@ -1,15 +1,13 @@
 import environment from 'lib/environment';
 
-export const dynamic = 'force-dynamic';
-
 export async function GET(): Promise<Response> {
   const result = {
     application: environment.applicationName,
     environment: environment.environmentName,
     role: environment.roleName,
     isLocal: environment.isLocal(),
-    isDevelopment: environment.isDevelopment(),
-    isUat: environment.isUat(),
+    isTest: environment.isTest(),
+    isStage: environment.isStage(),
     isProduction: environment.isProduction(),
     isPreview: environment.isPreview(),
     isWww: environment.isWww(),

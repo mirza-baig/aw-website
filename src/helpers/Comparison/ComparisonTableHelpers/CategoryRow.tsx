@@ -1,25 +1,24 @@
 import { Link } from '@sitecore-content-sdk/nextjs';
 import classNames from 'classnames';
-import { isPriceRange } from 'helpers/Comparison/price-range';
 import PriceLevel from 'helpers/PriceLevel/PriceLevel';
 import { RichTextWrapper } from 'helpers/RichTextWrapper';
 import { isSvgUrl } from 'lib/utils/url-utils/is-svg-url';
 import Image from 'next/image';
 
+import { isPriceRange } from '../price-range';
 import { CategoryDataItem, CategoryDataProps } from './ComparisonTable.Types';
-import { Swatches } from './Swatches';
+import { DEFAULT_SWATCH_CLASSES, Swatches } from './Swatches';
 
 const guidRegex =
   /^\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}$/;
 
-/** Per-chart cell styling for renderComparisonCellValue. Defaults match the legacy table. */
 export type ComparisonCellStyles = {
   textClasses?: string;
   linkClasses?: string;
   priceClasses?: string;
   priceLevelClasses?: string;
-  /** Bold string values in "$XYZ-$XYZ" price range format. */
   boldPriceRange?: boolean;
+  swatchClasses?: string;
 };
 
 const DEFAULT_CELL_STYLES: Required<ComparisonCellStyles> = {
@@ -28,6 +27,7 @@ const DEFAULT_CELL_STYLES: Required<ComparisonCellStyles> = {
   priceClasses: 'text-gray text-sm-xxs font-medium font-sans!',
   priceLevelClasses: 'text-black font-heavy',
   boldPriceRange: false,
+  swatchClasses: DEFAULT_SWATCH_CLASSES,
 };
 
 const renderText = (value: string, styles: Required<ComparisonCellStyles>, key?: number) => (
@@ -130,7 +130,7 @@ const renderCellContent = (
   if ('swatches' in data) {
     return (
       <div className="flex flex-col items-center justify-center">
-        <Swatches swatchesCollection={data} />
+        <Swatches swatchesCollection={data} swatchClasses={styles.swatchClasses} />
         {data.swatchCollectionComments && (
           <RichTextWrapper
             classes={classNames(styles.textClasses, 'mt-xxs')}

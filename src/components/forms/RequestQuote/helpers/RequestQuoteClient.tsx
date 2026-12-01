@@ -17,6 +17,7 @@ import NavigationButton from 'helpers/CustomForms/NavigationButton.Helper';
 import { useCustomFormRecaptcha } from 'helpers/CustomForms/useCustomFormRecaptcha';
 import ZippopotamusZipCode from 'helpers/CustomForms/ZippopotamusZIPCode';
 import DisclaimerText from 'helpers/DisclaimerText/DisclaimerText';
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import Headline from 'helpers/Headline/Headline';
 import ModalWrapper from 'helpers/ModalWrapper/ModalWrapper';
 import { RichTextWrapper } from 'helpers/RichTextWrapper';
@@ -31,7 +32,6 @@ import { setSessionStorageItems } from 'lib/utils/client-storage-utils/set-sessi
 import { getEnum } from 'lib/utils/sitecore-utils/get-enum';
 import { useSearchParams } from 'next/navigation';
 import { JSX, useContext, useEffect, useRef, useState } from 'react';
-import TagManager from 'react-gtm-module';
 import { twMerge } from 'tailwind-merge';
 import * as Yup from 'yup';
 
@@ -58,6 +58,12 @@ type RequestQuoteClientProps = {
       DESIGNSPECS?: string;
       DESIGNTOOLSERIES?: string;
     };
+    /**
+     * Resolves the short URL for the current design at submit time (reusing
+     * the share-menu mint when available). When absent, the canonical
+     * `_injectedFields.DESIGNSPECS` share API URL is sent.
+     */
+    resolveDesignSpecsUrl?: () => Promise<string>;
   };
   cardsPlaceholders?: Record<string, React.ReactNode>;
   params?: Record<string, string>;
@@ -159,7 +165,6 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
   const searchParams = useSearchParams();
   const { themeData } = useTheme(FormFieldsTheme);
 
-  const supplierValue = formValues?.['supplier'];
   const rawTimer = props?.fields?.countdownDuration;
   const timer = rawTimer?.value ? Number(rawTimer.value) * 1000 : 0; // Extract `value`
 
@@ -214,6 +219,7 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
         prevPath: globalThis.location.pathname,
         eventType: StringConstants.AW.RequestQuote.AbandonEventType,
         payloadKey: StringConstants.AW.RequestQuote.AbandonPayloadKey,
+        gtmFormName: StringConstants.AW.RequestQuote.GtmFormName,
       }),
       [StringConstants.AW.RequestQuote.AbandonPayloadKey]: JSON.stringify(extensionData),
     });
@@ -349,28 +355,17 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen, currentFlow, pageIndex, timer]);
 
-  useEffect(() => {
-    if (formValues && formValues?.['supplier'] === 'No') {
-      formValues['supplier_name'] = '';
-    }
-    // We can ignore the react-hooks/exhaustive-deps warning to avoid adding formValues as dependency.
-    // This useEffect is expected to be only dependent on supplierValue out of whole formValues object
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supplierValue]);
-
   const pushFormInteraction = (
     step: number | 'final',
-    formName = 'request_quote',
+    formName = StringConstants.AW.RequestQuote.GtmFormName,
     formAction?: 'previous'
   ) => {
-    TagManager.dataLayer({
-      dataLayer: {
-        event: 'form_interaction',
-        form_name: formName,
-        form_step_number: step,
-        // Only added for Previous clicks
-        ...(formAction && { form_action: formAction }),
-      },
+    pushToDataLayer({
+      event: 'form_interaction',
+      form_name: formName,
+      form_step_number: step,
+      // Only added for Previous clicks
+      ...(formAction && { form_action: formAction }),
     });
   };
   const isDesignToolRAQ = props?.params?.IsDesignToolRAQ === 'true';
@@ -464,6 +459,20 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
     // Fire submit event
     fireSubmitEvent(values);
 
+    // Optionally send the short URL as DESIGNSPECS. Resolve it just before
+    // building the payload — this reuses the short URL minted when the share
+    // menu was opened (cached) or mints one now — and falls back to the
+    // canonical share API URL when shortening is disabled or fails.
+    const injectedFields = props.fields?._injectedFields;
+    let resolvedDesignSpecs = injectedFields?.DESIGNSPECS ?? '';
+    if (props.fields?.resolveDesignSpecsUrl) {
+      try {
+        resolvedDesignSpecs = (await props.fields.resolveDesignSpecsUrl()) || resolvedDesignSpecs;
+      } catch (error) {
+        console.error('[RequestQuote] Failed to resolve short design URL', error);
+      }
+    }
+
     // If its last page submit the form
     const actionHandler = formActionFactory(
       {
@@ -474,19 +483,17 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
         campaignIdValue,
         props.fields?.leadSource.value,
         originalSourceValue,
-        props.fields?._injectedFields
+        { ...injectedFields, DESIGNSPECS: resolvedDesignSpecs }
       )
     );
     const result = await actionHandler?.executeAction(true);
     // If form submission is successful then push data to GTM
-    TagManager.dataLayer({
-      dataLayer: {
-        event: 'request_quote_form',
-        form_name: 'Request Quote',
-        form_submit_text: 'Request a quote',
-        user_type: values['about'] === 'homeowner' ? 'Homeowner' : values['trades'],
-        project_type: values['project_type'],
-      },
+    pushToDataLayer({
+      event: 'request_quote_form',
+      form_name: 'Request Quote',
+      form_submit_text: 'Request a quote',
+      user_type: values['about'] === 'homeowner' ? 'Homeowner' : values['trades'],
+      project_type: values['project_type'],
     });
     // Send GTM Step 4/ final when user submits the form
     pushFormInteraction('final');
@@ -566,7 +573,7 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
         customOverlayclass="bg-black bg-opacity-50"
         customContentWrapperclass="md:w-[93vw] lg:w-[50vw] w-[93vw]"
       >
-        <div className="flex flex-col items-center pb-4 pt-0">
+        <div className="flex flex-col items-center pt-0 pb-4">
           <div className="flex flex-col items-center">
             <Headline
               fields={{ headlineText: props.fields?.blackHeadline }}
@@ -948,6 +955,7 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
     updateRaqAbandonSession(latestFormValuesRef.current, latestPageIndexRef.current);
 
     setSessionStorageItems({
+      // eslint-disable-next-line react-hooks/purity
       [StringConstants.AW.RequestQuote.StartTimeKey]: String(Date.now()),
       [StringConstants.AW.RequestQuote.SubmittedKey]: 'false',
     });
@@ -1039,11 +1047,24 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
           validateOnBlur={true}
           onSubmit={() => undefined}
         >
-          {({ values, touched, setTouched, validateForm, isValid }) => {
+          {({ values, touched, setTouched, validateForm, isValid, setFieldValue }) => {
             setFormValues(values);
             latestFormValuesRef.current = values;
+            // Clear the stored supplier name when the supplier answer changes
+            // to "No" (the field is hidden in that case).
+            const onFormChange = (e: React.ChangeEvent<HTMLFormElement>) => {
+              handleFormInteraction();
+
+              if (
+                e.target instanceof HTMLSelectElement &&
+                e.target.name === 'supplier' &&
+                e.target.value === 'No'
+              ) {
+                setFieldValue('supplier_name', '');
+              }
+            };
             return (
-              <form onChange={handleFormInteraction} onInput={handleFormInteraction}>
+              <form onChange={onFormChange} onInput={handleFormInteraction}>
                 <div className="grid grid-cols-12 gap-xxs gap-y-m md:gap-s">
                   {pageIndex === 3 && props.fields && (
                     <div className="col-span-12">
@@ -1126,7 +1147,11 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
                               type="button"
                               startWithIcon={true}
                               onClick={() => {
-                                pushFormInteraction(pageIndex, 'request_quote', 'previous');
+                                pushFormInteraction(
+                                  pageIndex,
+                                  StringConstants.AW.RequestQuote.GtmFormName,
+                                  'previous'
+                                );
                                 updatePageIndex(-1);
                               }}
                               className={classNames('mr-0!', buttonAlignment['left'])}
@@ -1231,13 +1256,13 @@ export function RequestQuoteClient(props: Readonly<RequestQuoteClientProps>): JS
                                   <img
                                     src={imageSrc}
                                     alt={imageAlt}
-                                    className="h-full w-full object-cover"
+                                    className="size-full object-cover"
                                   />
                                 </div>
                               )}
                               <div className="flex w-full flex-col justify-start gap-4 bg-light-gray p-6 md:p-8">
                                 {headline && (
-                                  <h3 className="text-theme-text text-sm-m font-heavy md:text-m">
+                                  <h3 className="text-sm-m font-heavy text-theme-text md:text-m">
                                     {headline}
                                   </h3>
                                 )}

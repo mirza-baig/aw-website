@@ -290,3 +290,22 @@ export const groupProductStyles = (fields: ComparisonTableProductsProps['fields'
 
   return groupedProducts;
 };
+
+export const SeriesChartType = {
+  SeriesVsSeries: 'series-vs-series',
+  WithinSeries: 'within-series',
+} as const;
+
+export type SeriesChartTypeValue = (typeof SeriesChartType)[keyof typeof SeriesChartType];
+
+export type SeriesChartTypeFields = {
+  seriesChartType?: Item; // Droplink -> Compare Series Type item
+};
+
+export const getSeriesChartType = (field?: Item): SeriesChartTypeValue => {
+  const value = getEnum<string>(field)?.trim().toLowerCase();
+
+  return value === SeriesChartType.SeriesVsSeries
+    ? SeriesChartType.SeriesVsSeries
+    : SeriesChartType.WithinSeries;
+};

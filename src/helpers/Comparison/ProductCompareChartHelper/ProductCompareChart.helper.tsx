@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Field, Text } from '@sitecore-content-sdk/nextjs';
 import Button from 'helpers/Button/Button';
-import { PRICE_RANGE_RE } from 'helpers/Comparison/price-range';
 import { ComponentProps } from 'lib/component-props';
 import { SitecoreIds } from 'lib/constants/sitecore-ids';
 import environment from 'lib/environment';
@@ -34,11 +33,16 @@ export type ProductCompareChartProps =
 
 const ENABLE_GRAPHQL_SWATCH_RESOLVER = true;
 
+const PRICE_RANGE_RE = /^\$([\d,]+(?:\.\d+)?)\s*[-–—]\s*\$([\d,]+(?:\.\d+)?)$/;
+
 // Enum for Sitecore product bucket field.
 enum ProductBucket {
   Windows = 'windowsProductTypes',
   Doors = 'doorsProductTypes',
+  StormDoors = 'stormDoorsProductTypes',
 }
+
+const PRODUCT_BUCKETS = [ProductBucket.Windows, ProductBucket.Doors, ProductBucket.StormDoors];
 
 // Extracted out of ProductCompareChart so it isn't redefined on every render
 // and to satisfy SonarQube S6478 (no nested component definitions).
@@ -63,7 +67,7 @@ const NamedItemsCell = ({ items, fieldName, maxVisible = 3 }: NamedItemsCellProp
   };
 
   return (
-    <div className="flex flex-col items-center font-serif! font-normal w-full px-1">
+    <div className="flex flex-col items-center font-serif! font-normal text-[12px] ml:text-[14px] w-full px-1">
       {visible.map((it, i) =>
         it.href ? (
           <a
@@ -71,7 +75,7 @@ const NamedItemsCell = ({ items, fieldName, maxVisible = 3 }: NamedItemsCellProp
             href={it.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#F26924] hover:underline text-center"
+            className="text-[#F26924] hover:underline text-center text-[10px] ml:text-[14px]"
           >
             {it.name}
           </a>
@@ -84,7 +88,7 @@ const NamedItemsCell = ({ items, fieldName, maxVisible = 3 }: NamedItemsCellProp
       {!expanded && overflow > 0 && (
         <button
           onClick={handleExpand}
-          className="mt-1 text-[#F26924] underline cursor-pointer bg-transparent border-none p-0"
+          className="mt-1 text-[#F26924] text-[10px] ml:text-[14px] underline cursor-pointer bg-transparent border-none p-0"
         >
           +{overflow} more
         </button>
@@ -92,7 +96,7 @@ const NamedItemsCell = ({ items, fieldName, maxVisible = 3 }: NamedItemsCellProp
       {expanded && overflow > 0 && (
         <button
           onClick={handleCollapse}
-          className="mt-1 text-[#F26924] underline cursor-pointer bg-transparent border-none p-0"
+          className="mt-1 text-[#F26924] text-[10px] ml:text-[14px] underline cursor-pointer bg-transparent border-none p-0"
         >
           show less
         </button>
@@ -238,8 +242,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
     };
 
     for (const series of seriesList) {
-      const buckets = [ProductBucket.Windows, ProductBucket.Doors] as const;
-      for (const bucket of buckets) {
+      for (const bucket of PRODUCT_BUCKETS) {
         const products = (series?.fields?.[bucket] as any[] | undefined) ?? [];
         for (const product of products) {
           collectFromItem(product);
@@ -341,7 +344,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
     return (
       <span className={`font-futura-pt! font-bold ${isMobile ? 'text-[16px]' : 'text-[18px]'}`}>
         {Array.from({ length: maxLevel }, (_, i) => (
-          <span key={i} className={i < level ? 'text-black' : 'text-[#C4BFB6]'}>
+          <span key={i} className={i < level ? 'text-black' : 'text-[#C4BFB6] font-normal'}>
             $
           </span>
         ))}
@@ -508,8 +511,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
       return { matched: false };
     }
     const targetId = productTypeId.replace(/[{}-]/g, '').toLowerCase();
-    const buckets = [ProductBucket.Windows, ProductBucket.Doors];
-    for (const bucket of buckets) {
+    for (const bucket of PRODUCT_BUCKETS) {
       const lookupItems = (seriesItem.fields[bucket] as any[] | undefined) ?? [];
       for (const lookupItem of lookupItems) {
         const lookupFieldName = getProductTypeLookupField(lookupItem);
@@ -554,8 +556,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
       return undefined;
     }
     const targetId = productTypeId.replace(/[{}-]/g, '').toLowerCase();
-    const buckets = [ProductBucket.Windows, ProductBucket.Doors];
-    for (const bucket of buckets) {
+    for (const bucket of PRODUCT_BUCKETS) {
       const products = (seriesItem.fields[bucket] as any[] | undefined) ?? [];
       for (const product of products) {
         const lookupFieldName = getProductTypeLookupField(product);
@@ -583,8 +584,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
     }
     const targetId = productTypeId.replaceAll(/[{}-]/g, '').toLowerCase();
     const results: any[] = [];
-    const buckets = [ProductBucket.Windows, ProductBucket.Doors];
-    for (const bucket of buckets) {
+    for (const bucket of PRODUCT_BUCKETS) {
       const products = (seriesItem.fields[bucket] as any[] | undefined) ?? [];
       for (const product of products) {
         const lookupFieldName = getProductTypeLookupField(product);
@@ -1609,7 +1609,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
                             return (
                               <div
                                 key={row.key}
-                                className={`flex w-full shrink-0 flex-col items-center justify-center gap-0.5 border-b border-[#CCC] text-center  min-h-[100px] ${isMobile ? 'min-h-[120px] text-[10px]' : 'min-h-[100px] text-base'} ${row.zebra ? 'bg-[#FCFAFA]' : ''}`}
+                                className={`flex w-full shrink-0 flex-col items-center justify-center ${comment ? 'gap-0' : 'gap-0.5'} border-b border-[#CCC] text-center min-h-[100px] ${isMobile ? 'min-h-[120px] text-[12px]' : 'min-h-[100px] text-[14px]'} ${row.zebra ? 'bg-[#FCFAFA]' : ''}`}
                               >
                                 {renderProductCell(productItem, row.fieldName, seriesSourceItem)}
                                 {comment && (
@@ -1659,7 +1659,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
                               href={cta.href}
                               target={cta.target || undefined}
                               rel={cta.target === '_blank' ? 'noopener noreferrer' : undefined}
-                              className={`flex w-full items-center justify-center rounded-full bg-white text-center font-semibold text-[#001722] no-underline transition-colors duration-200 hover:bg-[#F26924] hover:text-white ${isMobile ? 'h-7 text-[10px] border-2 border-[#F26924]' : 'h-11 text-base border-4 border-[#F26924]'}`}
+                              className={`flex w-full items-center justify-center rounded-full bg-white text-center font-semibold text-[#001722] no-underline transition-colors duration-200 hover:bg-[#F26924] hover:text-white ${isMobile ? 'min-h-11 text-[16px] border-2 border-[#F26924]' : 'h-11 text-base border-4 border-[#F26924]'}`}
                               style={{ fontFamily: 'futura-pt, sans-serif' }}
                             >
                               {cta.label}
@@ -1740,7 +1740,7 @@ export const ProductCompareChart = /* NOSONAR */ (props: ProductCompareChartProp
 
       {props.fields.disclaimerText && (
         <div className="col-span-12">
-          <div className="flex flex-col gap-1.5 pt-1 font-sans! text-[10px] font-normal leading-3.75 text-black">
+          <div className="flex flex-col gap-1.5 pt-1 font-serif! text-[10px] italic font-normal leading-3.75 text-black">
             <Disclaimer disclaimerClasses="" fields={props.fields} />
           </div>
         </div>

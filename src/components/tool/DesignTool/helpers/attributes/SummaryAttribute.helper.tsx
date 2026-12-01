@@ -1,8 +1,8 @@
 import { Item, Link, useSitecore } from '@sitecore-content-sdk/nextjs';
+import { Spinner } from 'helpers/Spinner';
 import SvgIcon from 'helpers/SvgIcon/SvgIcon';
 import { useTheme } from 'lib/context/ThemeContext';
 import environment from 'lib/environment';
-import { useAsPath } from 'lib/hooks/use-as-path';
 import { AttributeRendererProps } from 'lib/renoworks';
 import { shareServicesToExclude, useA2AScript } from 'lib/utils/react-utils/use-a2a-script';
 import { useBVScript } from 'lib/utils/react-utils/use-bv-script';
@@ -14,8 +14,8 @@ import { DesignToolQueryItem } from 'src/app/api/aw/design-tool/design-tool-opti
 import { FilterForProduct, MapProduct, prepareDesignSelectionData } from '../DesignTool.helper';
 import { DesignToolProductProps } from '../DesignTool.types';
 import { SummaryViewModel } from '../js/designtool';
-import { shortenUrl } from '../js/utils';
 import { RelatedProduct } from '../partial/RelatedProduct.helper';
+import { isAbortError, useDesignShareUrl } from '../useDesignShareUrl';
 import { SummaryAttributeTheme, SummaryAttributeThemeSubType } from './SummaryAttribute.theme';
 
 const SummaryAttribute = ({
@@ -23,7 +23,6 @@ const SummaryAttribute = ({
   modalRef,
   placeholder,
 }: AttributeRendererProps<SummaryViewModel>) => {
-  const asPath = useAsPath();
   const { themeName, themeData } = useTheme(SummaryAttributeTheme());
   const theme = (themeData as SummaryAttributeThemeSubType).classes;
   const pathname = usePathname();
@@ -31,66 +30,119 @@ const SummaryAttribute = ({
   const { page } = useSitecore();
   const language = page.layout.sitecore.context.language ?? 'en';
 
-  const $refs = {
-    favoritesButton: useRef<HTMLAnchorElement>(null),
-  };
+  const favoritesButton = useRef<HTMLButtonElement>(null);
 
-  const [shortDesignUrl, setShortDesignUrl] = useState('');
+  // Canonical share URL (API endpoint), computed locally. The short URL is
+  // minted server-side when the share menu opens, before AddToAny
+  // initializes, so the menu always carries the final link. Favorites store
+  // the canonical share URL.
+  const { shareUrl, shortUrl, shortening, ensureShortUrl } = useDesignShareUrl();
   const { favoriteDesigns, addFavoriteDesign, removeFavoriteDesign } = useFavoriteDesigns();
 
   const getFavoriteText = useCallback(
-    (shortUrl?: string) => {
+    (candidateUrl?: string) => {
       const designs = Array.isArray(favoriteDesigns) ? favoriteDesigns : [];
       if (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        designs.find((design: any) => design?.shareUrl === (shortUrl ?? shortDesignUrl ?? 'zzz'))
+        designs.some((design: any) => design?.shareUrl === (candidateUrl ?? shareUrl ?? 'zzz'))
       ) {
         return 'Remove From My Favorites';
       }
       return 'Add To My Favorites';
     },
-    [favoriteDesigns, shortDesignUrl]
+    [favoriteDesigns, shareUrl]
   );
 
-  const [favoriteText, setFavoriteText] = useState<string>(() => getFavoriteText());
+  const favoriteText = getFavoriteText();
   const [relatedProduct, setRelatedProduct] = useState<DesignToolProductProps>();
   const a2aScriptState = useA2AScript();
 
   useBVScript({ environment, theme: themeName });
 
+  // The short URL is only created when the visitor opens the share menu.
+  // AddToAny initializes lazily on the first click of the Share link: the
+  // click is held (spinner shows while the short URL is minted), then
+  // `a2a.init('page')` runs and the click is replayed so the menu opens with
+  // the final link in place.
+  const shareLinkRef = useRef<HTMLAnchorElement>(null);
+  const a2aReadyRef = useRef(false);
+  const shareUrlReadyForMenuRef = useRef<string | null>(null);
+  const pendingOpenRef = useRef<string | null>(null);
+
   useEffect(() => {
-    let cancelled = false;
-
-    if (asPath) {
-      shortenUrl(document.location.href)
-        .then((response) => {
-          if (cancelled) {
-            return;
-          }
-
-          setShortDesignUrl(response.shortenedUrl);
-          setFavoriteText(getFavoriteText(response.shortenedUrl));
-        })
-        .catch((error) => {
-          if (cancelled) {
-            return;
-          }
-
-          console.error('[DesignSpecs] Failed to shorten design URL', error);
-        });
+    const anchor = shareLinkRef.current;
+    const container = anchor?.parentElement;
+    if (!anchor || !container || a2aScriptState !== 'ready') {
+      return;
     }
 
-    return () => {
-      cancelled = true;
+    // Aborts an in-flight shorten request on teardown so its continuation
+    // can't touch a detached anchor or replay a click for a design the
+    // visitor has left.
+    const controller = new AbortController();
+
+    const onClickCapture = (event: MouseEvent) => {
+      // AddToAny is initialized and the short URL attempt for the current
+      // design has settled — let the menu open normally.
+      if (a2aReadyRef.current && shareUrlReadyForMenuRef.current === shareUrl) {
+        return;
+      }
+
+      // A shorten attempt for this design is already holding a click.
+      if (pendingOpenRef.current === shareUrl) {
+        return;
+      }
+
+      // Hold the click: stop href navigation / AddToAny from opening the
+      // menu until the short URL attempt for this design has completed.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pendingOpenRef.current = shareUrl;
+
+      void (async () => {
+        try {
+          // Resolves with the short URL, or the canonical share URL when
+          // shortening failed (the next menu open retries). Rejects with an
+          // AbortError once this effect has torn down.
+          const finalUrl = await ensureShortUrl(controller.signal);
+
+          if (controller.signal.aborted || !globalThis.a2a) {
+            return;
+          }
+
+          // React may not have re-rendered yet — put the verified URL on the
+          // trigger before AddToAny reads it.
+          anchor.dataset.a2aUrl = finalUrl;
+
+          if (!a2aReadyRef.current) {
+            globalThis.a2a.init('page');
+            a2aReadyRef.current = true;
+          }
+
+          shareUrlReadyForMenuRef.current = shareUrl;
+          // Replay the click now that the menu is initialized with the final URL.
+          anchor.click();
+        } catch (error) {
+          if (!isAbortError(error)) {
+            console.error('[DesignSpecs] Failed to prepare design share URL', error);
+          }
+        } finally {
+          pendingOpenRef.current = null;
+        }
+      })();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asPath]);
 
-  useEffect(() => {
-    if (window.a2a && a2aScriptState === 'ready') {
-      window.a2a.init('page');
-    }
-  }, [a2aScriptState]);
+    // Captured on the parent so it runs during the capture phase, which
+    // always precedes AddToAny's click handler on the anchor itself
+    // (target-phase listeners fire in registration order, so listening on the
+    // anchor would not guarantee ordering).
+    container.addEventListener('click', onClickCapture, true);
+    return () => {
+      controller.abort();
+      container.removeEventListener('click', onClickCapture, true);
+    };
+  }, [a2aScriptState, shareUrl, ensureShortUrl]);
+
   const productSeries = props.product?.series?.value;
   const productCategory = props.product?.category?.value;
 
@@ -128,7 +180,9 @@ const SummaryAttribute = ({
       interiorImage: props?._interiorImage,
       exteriorImage: props?._exteriorImage,
       selections: props?._selectedOptions,
-      shareUrl: shortDesignUrl,
+      // Store the canonical share API URL, not a vendor short link, so
+      // favorites stay forward-friendly.
+      shareUrl,
       productDetailUrl: props?._product.links.detail.value.href,
       requestAQuoteUrl: props?._requestAQuote?.value.href,
       findADealerUrl: props?._product?.links?.findADealer?.value.href,
@@ -138,7 +192,7 @@ const SummaryAttribute = ({
 
     const existing = Array.isArray(favoriteDesigns)
       ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        favoriteDesigns.find((d: any) => d?.shareUrl === (shortDesignUrl ?? 'zzz'))
+        favoriteDesigns.find((d: any) => d?.shareUrl === (shareUrl ?? 'zzz'))
       : undefined;
     if (existing) {
       // guard and cast to avoid "unknown" type compile error
@@ -155,8 +209,6 @@ const SummaryAttribute = ({
       console.warn('addFavoriteDesign is not a function', addFavoriteDesign);
     }
 
-    setFavoriteText(getFavoriteText());
-
     // keep compatibility with any listeners that watch localStorage changes
     const storageEvent = new StorageEvent('storage', {
       key: 'aw_favoritedesigns',
@@ -166,18 +218,32 @@ const SummaryAttribute = ({
   };
 
   useEffect(() => {
-    if (window.a2a_config) {
-      window.a2a_config.onclick = 1;
-      window.a2a_config.num_services = 8;
-      window.a2a_config.exclude_services = shareServicesToExclude;
-      window.a2a_config.templates = window.a2a_config.templates ?? {};
-      window.a2a_config.callbacks = window.a2a_config.callbacks ?? [];
+    if (globalThis.a2a_config) {
+      globalThis.a2a_config.onclick = 1;
+      globalThis.a2a_config.num_services = 8;
+      globalThis.a2a_config.exclude_services = shareServicesToExclude;
+      globalThis.a2a_config.templates = globalThis.a2a_config.templates ?? {};
+      globalThis.a2a_config.callbacks = globalThis.a2a_config.callbacks ?? [];
 
-      window.a2a_config.callbacks.push({
-        share: () => prepareDesignSelectionData('Share My Design', props.product, props),
-      } as never);
+      // Registered per effect run (deps change with the view model), so the
+      // entry is spliced back out on cleanup — otherwise the global callback
+      // array grows unbounded and keeps stale closures over old props alive.
+      const shareCallback = {
+        share: () => {
+          // The short URL is finalized before the menu initializes; this is a
+          // cached no-op kept as a safety net.
+          void ensureShortUrl().catch((error: unknown) => {
+            if (!isAbortError(error)) {
+              console.error('[DesignSpecs] Failed to shorten design share URL', error);
+            }
+          });
+          return prepareDesignSelectionData('Share My Design', props.product, props);
+        },
+      };
 
-      window.a2a_config.templates = {
+      globalThis.a2a_config.callbacks.push(shareCallback);
+
+      globalThis.a2a_config.templates = {
         email: {
           subject: a2aSubjectText(),
           body: a2aBodyText() + '\n${link}',
@@ -186,8 +252,18 @@ const SummaryAttribute = ({
           body: a2aBodyText() + '\n${link}',
         },
       };
+
+      return () => {
+        const callbacks = globalThis.a2a_config?.callbacks;
+        if (Array.isArray(callbacks)) {
+          const index = callbacks.indexOf(shareCallback);
+          if (index !== -1) {
+            callbacks.splice(index, 1);
+          }
+        }
+      };
     }
-  }, [a2aScriptState, a2aSubjectText, a2aBodyText, props]);
+  }, [a2aScriptState, a2aSubjectText, a2aBodyText, props, ensureShortUrl]);
 
   useEffect(() => {
     async function getProductById() {
@@ -233,24 +309,33 @@ const SummaryAttribute = ({
             <li className={theme.summaryHeaderListItem}>
               {/*<!-- AddToAny BEGIN -->*/}
               <a
+                ref={shareLinkRef}
                 className={theme.subMenuListLink + ' a2a_dd gtm-click '}
-                href={`https://www.addtoany.com/share#url=${shortDesignUrl}`}
-                data-a2a-url={shortDesignUrl}
+                href={`https://www.addtoany.com/share#url=${encodeURIComponent(shortUrl || shareUrl)}`}
+                data-a2a-url={shortUrl || shareUrl}
               >
-                <SvgIcon icon="share" className="mr-[2px]" /> Share My Design
+                {shortening ? (
+                  <span className="mr-[2px] inline-flex align-middle">
+                    <Spinner size={14} />
+                  </span>
+                ) : (
+                  <SvgIcon icon="share" className="mr-[2px]" />
+                )}
+                Share My Design
               </a>
               {/*<!-- AddToAny END -->*/}
             </li>
             <li className={theme.summaryHeaderListItem}>
-              <a
-                className={theme.subMenuListLink}
+              <button
+                type="button"
+                className={theme.subMenuListLink + ' link-button'}
                 onClick={() => {
                   prepareDesignSelectionData('Print', props.product, props);
                   window.print();
                 }}
               >
                 <SvgIcon icon="print" className="mr-[2px]" /> Print
-              </a>
+              </button>
             </li>
           </ul>
         </div>
@@ -283,10 +368,11 @@ const SummaryAttribute = ({
       </div>
       {shouldShowCTA() && props.favoritesLink && (
         <div className={theme.favoriteContainer}>
-          <a
-            className={theme.favoriteLink}
+          <button
+            type="button"
+            className={theme.favoriteLink + ' link-button'}
             onClick={favoriteDesign}
-            ref={$refs.favoritesButton}
+            ref={favoritesButton}
             data-product-id={props.product.productId}
           >
             <SvgIcon
@@ -296,7 +382,7 @@ const SummaryAttribute = ({
               className={theme.favoriteLinkIcon}
             ></SvgIcon>
             {favoriteText}
-          </a>
+          </button>
         </div>
       )}
       {relatedProduct?.id && (
@@ -309,12 +395,14 @@ const SummaryAttribute = ({
         className={theme.designSummary.container + theme.designSummary.containerHidden}
         ref={modalRef}
       >
-        <div
-          className={theme.designSummary.closeButton}
+        <button
+          type="button"
+          aria-label="Close"
+          className={theme.designSummary.closeButton + ' appearance-none border-0 p-0'}
           onClick={handleDesignRequestQuoteModalClose}
         >
           <SvgIcon icon="close" size="24" className={theme.designSummary.closeButtonIcon}></SvgIcon>
-        </div>
+        </button>
         {placeholder}
       </div>
     </div>

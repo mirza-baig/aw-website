@@ -10,7 +10,9 @@ type GetSitecoreDictionaryParams = {
 /**
  * Fetches dictionary phrases using Next.js Cache Components and a deterministic dictionary tag.
  */
-export async function getSitecoreDictionary(params: GetSitecoreDictionaryParams): Promise<DictionaryPhrases> {
+export async function getSitecoreDictionary(
+  params: GetSitecoreDictionaryParams
+): Promise<DictionaryPhrases> {
   'use cache';
 
   const { site, locale } = params;

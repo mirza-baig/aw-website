@@ -1,4 +1,6 @@
-import config from 'aw.config.server';
+import config from 'aw.config';
+import { CacheTags } from 'lib/cache/cache-tags';
+import { cacheLife, cacheTag } from 'next/cache';
 
 const QUESTION_LIMIT = 100;
 
@@ -42,11 +44,20 @@ type BazaarvoiceQuestionsResponse = {
 export async function fetchProductQuestions(
   bazaarvoiceProductId: string
 ): Promise<BazaarvoiceQuestionData[]> {
+  'use cache';
+
+  cacheLife('days');
   const sanitizedId = bazaarvoiceProductId.trim();
   if (!sanitizedId) {
     return [];
   }
+  cacheTag(CacheTags.Bazaarvoice);
+  cacheTag(CacheTags.BazaarvoiceProduct(sanitizedId));
 
+  console.log('[CACHE TAGS - fetch-product-questions.ts]', [
+    'bazaarvoice',
+    `bazaarvoice:${sanitizedId}`,
+  ]);
   if (!config.bazaarvoice.apiUrl || !config.bazaarvoice.apiKey) {
     console.error('[fetch-product-questions] Bazaarvoice API configuration is missing');
     return [];

@@ -2,35 +2,47 @@ import type { ImageField } from '@sitecore-content-sdk/nextjs';
 import { isNullOrWhitespace } from 'lib/utils/string-utils/is-null-or-whitespace';
 import type { Metadata } from 'next';
 
-import { Sitecore } from '.sitecore/AndersenWindows.model';
+type TextField = { value?: string | null };
+type LinkField = { value?: { href?: string | null } | null };
 
-type BasePageFields = Sitecore.BaseTemplates.BasePage['fields'];
+type SocialMetadataFields = {
+  pageTitle?: TextField;
+  pageMetaDescription?: TextField;
+  openGraphTitle?: TextField;
+  openGraphDescription?: TextField;
+  openGraphSiteName?: TextField;
+  openGraphType?: TextField;
+  openGraphUrl?: LinkField;
+  openGraphImage?: ImageField;
+  primaryImage?: ImageField;
+  featuredImage?: ImageField;
+  primaryImageMobile?: ImageField;
+};
 
 type SocialMetadataOptions = {
-  /** Absolute canonical URL for the page; used as og:url when "OG Url" is empty. */
   canonicalUrl: string;
-  /** Absolute origin (e.g. https://www.andersenwindows.com) used to absolutize relative media URLs. */
   canonicalHostName?: string;
 };
 
 type OpenGraphImage = { url: string; width?: number; height?: number; alt?: string };
 
 const toNumber = (value: unknown): number | undefined => {
-  const parsed = typeof value === 'number' ? value : parseInt(String(value ?? ''), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  let parsed: number | undefined;
+  if (typeof value === 'number') {
+    parsed = value;
+  } else if (typeof value === 'string') {
+    parsed = Number.parseInt(value, 10);
+  }
+  return parsed !== undefined && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 };
 
+/** Resolves relative (`/-/media/...`) and protocol-relative (`//cdn/...`) URLs against the site origin. */
 const toAbsoluteUrl = (src: string, origin?: string): string => {
-  if (/^https?:\/\//i.test(src)) {
+  try {
+    return new URL(src, origin).href;
+  } catch {
     return src;
   }
-  if (src.startsWith('//')) {
-    return `https:${src}`;
-  }
-  if (!origin) {
-    return src;
-  }
-  return `${origin.replace(/\/+$/, '')}/${src.replace(/^\/+/, '')}`;
 };
 
 const toOpenGraphImage = (
@@ -54,16 +66,11 @@ const firstNonEmpty = (...values: (string | undefined | null)[]): string | undef
   values.find((value) => !isNullOrWhitespace(value)) ?? undefined;
 
 /**
- * Builds Open Graph / Twitter card metadata from the AW page fields.
- *
- * The Content SDK's `getPageMetadata` only reads the SDK's own `baseOg*` / `baseMetadata*` fields,
- * which the AW page templates don't have, so link previews (Teams, Slack, LinkedIn, etc.) got no
- * og:image. This maps the AW "Social Properties" and "Image Properties" fields instead.
- *
- * Image precedence: OG Image → Primary Image → Featured Image → Primary Image Mobile.
+ * Builds Open Graph metadata from the AW page fields.
+ * Image precedence: OG Image -- Primary Image -- Featured Image -- Primary Image Mobile.
  */
 export function getSocialMetadata(
-  fields: BasePageFields,
+  fields: SocialMetadataFields | undefined,
   { canonicalUrl, canonicalHostName }: SocialMetadataOptions
 ): Pick<Metadata, 'description' | 'openGraph' | 'twitter'> {
   const image = [

@@ -100,7 +100,6 @@ export const AbandonRouteTracker = () => {
         clearSessionStorageItems(sessionKeys);
         return;
       }
-
       firePageNavAbandonEvent(activeKey);
       clearSessionStorageItems(sessionKeys);
     });

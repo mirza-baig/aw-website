@@ -1,12 +1,12 @@
 // Global
 import { Field, ImageField, Item, LinkField } from '@sitecore-content-sdk/nextjs';
-import config from 'aw.config.client';
+import config from 'aw.config';
 // Components
 import { BouncyCardBaseProps } from 'helpers/BouncyCard/BouncyCard';
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import { SitecoreIds } from 'lib/constants/sitecore-ids';
 import { MapProductConfiguration } from 'lib/design-tool/design-tool-utils';
 import { guidEquals } from 'lib/utils/string-utils/guid-equals';
-import TagManager from 'react-gtm-module';
 
 import { DesignToolOptionProps, DesignToolProductProps, DesignToolProps } from './DesignTool.types';
 
@@ -311,18 +311,16 @@ export const pushDesignSelectionGTM = (
 ) => {
   const _selections = getSelectionsObject(data._selectedOptions as Array<Record<string, unknown>>);
 
-  TagManager.dataLayer({
-    dataLayer: {
-      event: 'design_tool_selection',
-      product_category: (data?.productType as Field<string>)?.value ?? '', //Need to swap category with prooductType as per the GTM requirements
-      product_series: (data?.series as Field<string>)?.value ?? '',
-      product_type: (data?.category as Field<string>)?.value ?? '', //Need to swap category with prooductType as per the GTM requirements
-      product_name: data?.name ?? '',
-      product_id: _selections?.['Product ID#'] ?? '',
-      interior_color: _selections?.['Interior Color'] ?? '',
-      exterior_color: _selections?.['Exterior Color'] ?? '',
-      user_action: action ?? '',
-      isOnSummaryPage: isSummary || false,
-    },
+  pushToDataLayer({
+    event: 'design_tool_selection',
+    product_category: (data?.productType as Field<string>)?.value ?? '', //Need to swap category with prooductType as per the GTM requirements
+    product_series: (data?.series as Field<string>)?.value ?? '',
+    product_type: (data?.category as Field<string>)?.value ?? '', //Need to swap category with prooductType as per the GTM requirements
+    product_name: data?.name ?? '',
+    product_id: _selections?.['Product ID#'] ?? '',
+    interior_color: _selections?.['Interior Color'] ?? '',
+    exterior_color: _selections?.['Exterior Color'] ?? '',
+    user_action: action ?? '',
+    isOnSummaryPage: isSummary || false,
   });
 };

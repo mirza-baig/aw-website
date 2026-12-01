@@ -1,5 +1,6 @@
 'use client';
 
+import config from 'aw.config';
 import { ShortDesignUrlContext } from 'components/tool/DesignTool/helpers/ShortDesignUrlContext';
 import { useRenoworks } from 'lib/renoworks/renoworks-context';
 import { useVisualizationReferral } from 'lib/renoworks/visualization-referral-context';
@@ -16,11 +17,13 @@ type RequestQuoteClientProps = {
 
 export function FormWrapper(props: Readonly<RequestQuoteClientProps>) {
   const { product, visualizerUrl } = useRenoworks();
-  const shortDesignUrl = useContext(ShortDesignUrlContext);
+  const { shareUrl, shortUrl, ensureShortUrl } = useContext(ShortDesignUrlContext);
   const referral = useVisualizationReferral();
 
   const _injectedFields = {
-    DESIGNSPECS: shortDesignUrl,
+    // Canonical share API URL; also the fallback when shortening is disabled
+    // or fails.
+    DESIGNSPECS: shareUrl,
     DESIGNTOOLSERIES: product?.renoworksKey,
   };
   const enhancedProps = {
@@ -28,6 +31,13 @@ export function FormWrapper(props: Readonly<RequestQuoteClientProps>) {
     fields: {
       ...(props?.fields ?? {}),
       _injectedFields,
+      // When enabled (default), resolve the short URL at submit time — reusing
+      // the one minted when the share menu was opened, or minting one now —
+      // and send it as DESIGNSPECS. Falls back to the canonical share URL if
+      // shortening fails, so the lead always carries a working link.
+      resolveDesignSpecsUrl: config.linkShortener.raqShortUrl
+        ? async () => (await ensureShortUrl()) || shortUrl || shareUrl
+        : undefined,
       renoworksVisualizerUrl: visualizerUrl,
       visualizationReferral: referral,
       params: props?.params,

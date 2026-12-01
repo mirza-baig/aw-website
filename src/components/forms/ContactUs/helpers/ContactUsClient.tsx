@@ -1,7 +1,7 @@
 'use client';
 
 import { identity } from '@sitecore-content-sdk/events';
-import config from 'aw.config.client';
+import config from 'aw.config';
 import classNames from 'classnames';
 import { Formik, FormikValues } from 'formik';
 import BodyCopy from 'helpers/BodyCopy/BodyCopy';
@@ -16,6 +16,7 @@ import RadioGroup from 'helpers/CustomForms/RadioGroup';
 import { useCustomFormRecaptcha } from 'helpers/CustomForms/useCustomFormRecaptcha';
 import DisclaimerText from 'helpers/DisclaimerText/DisclaimerText';
 import { Eyebrow } from 'helpers/Eyebrow';
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import Headline from 'helpers/Headline/Headline';
 import { Subheadline } from 'helpers/Subheadline';
 import { FormsConstants } from 'lib/constants/forms-constants';
@@ -25,7 +26,6 @@ import { getCookie } from 'lib/utils/client-storage-utils/get-cookie';
 import { hashCode } from 'lib/utils/string-utils/hash-code';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import TagManager from 'react-gtm-module';
 import * as Yup from 'yup';
 
 import { Sitecore } from '.sitecore/AndersenWindows.model';
@@ -356,13 +356,11 @@ export function ContactUsClient(props: ContactUsProps) {
 
                 const result = await actionHandler?.executeAction(true);
                 if (result?.success) {
-                  TagManager.dataLayer({
-                    dataLayer: {
-                      event: 'contact_us_form',
-                      form_name: 'Contact Us Request',
-                      form_submit_text: 'Submit',
-                      user_type: values['about'] === 'homeowner' ? 'Homeowner' : values['trades'],
-                    },
+                  pushToDataLayer({
+                    event: 'contact_us_form',
+                    form_name: 'Contact Us Request',
+                    form_submit_text: 'Submit',
+                    user_type: values['about'] === 'homeowner' ? 'Homeowner' : values['trades'],
                   });
                   fireIdentify(values);
                   setIsButtonEnabled(true);

@@ -40,6 +40,7 @@ export const StringConstants = {
       SubmittedKey: 'awRAQSubmitted',
       FromExperienceKey: 'awRAQFromExperience',
       ExperienceIdKey: 'awRAQExperienceId',
+      GtmFormName: 'request_quote',
     },
     GFBForm: {
       JourneyName: 'gfb-form',

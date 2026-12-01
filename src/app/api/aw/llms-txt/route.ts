@@ -15,10 +15,10 @@ export async function GET(req: NextRequest): Promise<Response> {
   // Get hostname to check for staging because it is a 'true' production site just with the staging hostname prefix,
   // but we want to consider it a 'lower' environment from a crawler perspective
   const hostName = getHostNameFromRequest(req).toLowerCase();
-  const isStageSite = hostName.startsWith('www.stage.') || hostName.startsWith('preview.stage.');
+  const isDeploySite = hostName.startsWith('www.deploy.') || hostName.startsWith('preview.deploy.');
 
   // Disallow llms.txt in lower environments and preview sites
-  const isProductionWww = environment.isProduction() && environment.isWww() && !isStageSite;
+  const isProductionWww = environment.isProduction() && environment.isWww() && !isDeploySite;
   if (!isProductionWww) {
     return new Response(DEFAULT_LLMS_TXT, {
       status: 404,

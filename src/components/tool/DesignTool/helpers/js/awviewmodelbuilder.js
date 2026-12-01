@@ -124,12 +124,15 @@ const oilRubbedBronzeColors = [
 
 // PVD colors for disclaimer text rules
 const pvdColors = [
-  'Satin Nickel',
-  'Satin Nickel (PVD)',
-  'Satin Nickel (PVD Finish)',
   'Bright Brass',
   'Bright Brass (PVD)',
   'Bright Brass (PVD Finish)',
+  'Satin Brass',
+  'Satin Brass (PVD)',
+  'Satin Brass (PVD Finish)',
+  'Satin Nickel',
+  'Satin Nickel (PVD)',
+  'Satin Nickel (PVD Finish)',
 ];
 
 // Starred colors for disclaimer text
@@ -880,7 +883,7 @@ export class AWViewModelBuilder extends ViewModelBuilderBase {
       BrandHardwareCollectionProducts.includes(this.product.renoworksKey)
     ) {
       // Remove Hardware settings since we will be using brand hardware
-      this.productSettings.delete(this._HardwareOptions);
+      renoworksResult.productSettingValues.delete(this._HardwareOptions);
 
       // Brand Hardware Attributes
       let brandHardwareAttributes = [];
@@ -904,12 +907,6 @@ export class AWViewModelBuilder extends ViewModelBuilderBase {
         this.addBrandProgressBarStep('Hardware', brandHardwareAttributes);
       }
     } else {
-      // Remove Brand Hardware settings since we will be using hardware attributes
-      this.productSettings.delete(this._Manufacturer);
-      this.productSettings.delete(this._HandleStyle);
-      this.productSettings.delete(this._PlateStyle);
-      this.productSettings.delete(this._Finish);
-
       // Hardware Attributes
       let hardwareAttributes = [];
       this._buildHardwareAttribute(renoworksResult, imageHelpers, hardwareAttributes);
@@ -1779,8 +1776,6 @@ export class AWViewModelBuilder extends ViewModelBuilderBase {
             imageSide: RenoworksProductSide.Interior,
           })
         );
-
-        showPvdNote = showPvdNote || pvdColors.includes(component.name);
       }
     }
 
@@ -1795,7 +1790,7 @@ export class AWViewModelBuilder extends ViewModelBuilderBase {
     }
     if (showPvdNote) {
       notes.push(
-        '* Bright Brass and Satin Nickel finishes have a Physical Vapor Deposition (PVD) finish for improved durability and feature a 10-year limited warranty.'
+        '* Bright Brass, Satin Nickel, and Satin Brass finishes have a Physical Vapor Deposition (PVD) finish for improved durability and feature a 10-year limited warranty.'
       );
     }
 
@@ -1897,11 +1892,20 @@ export class AWViewModelBuilder extends ViewModelBuilderBase {
 
     if (tab != null) {
       let vm = new BrandHardwareFinishAttributeViewModel();
+      let showOilRubbedBronzeNote = false;
+      let showPvdNote = false;
 
       for (let component of tab.component) {
+        const displayName = starredColors.has(component.name)
+          ? `${component.name}*`
+          : component.name;
+        showPvdNote = showPvdNote || pvdColors.includes(component.name);
+        showOilRubbedBronzeNote =
+          showOilRubbedBronzeNote || oilRubbedBronzeColors.includes(component.name);
+
         vm.options.push(
           new AttributeOption({
-            title: component.name,
+            title: displayName,
             isSelected: component.selected,
             productSettingChanges: [new ProductSettingSetValue(this._Finish, component.name)],
             image: imageHelpers.interiorImageRootPath + component.sampleImage,
@@ -1913,18 +1917,17 @@ export class AWViewModelBuilder extends ViewModelBuilderBase {
 
       vm.description = 'Finishes';
 
-      let showPvdNote = false;
-      for (let option of vm.options) {
-        showPvdNote = showPvdNote || ['Satin Nickel', 'Satin Nickel (PVD)'].includes(option.title);
-      }
-
       let notes = [];
-      if (showPvdNote) {
+      if (showOilRubbedBronzeNote) {
         notes.push(
-          '* Bright Brass and Satin Nickel finishes have a Physical Vapor Deposition (PVD) finish for improved durability and feature a 10-year limited warranty.'
+          '* Distressed Bronze and Oil Rubbed Bronze finishes are “living finishes” that will change with time and use.'
         );
       }
-
+      if (showPvdNote) {
+        notes.push(
+          '* Bright Brass, Satin Nickel, and Satin Brass finishes have a Physical Vapor Deposition (PVD) finish for improved durability and feature a 10-year limited warranty.'
+        );
+      }
       if (notes.length > 0) {
         vm.note = notes.join('\n');
       }

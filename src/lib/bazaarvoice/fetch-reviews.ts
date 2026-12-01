@@ -1,4 +1,6 @@
-import config from 'aw.config.server';
+import config from 'aw.config';
+import { CacheTags } from 'lib/cache/cache-tags';
+import { cacheLife, cacheTag } from 'next/cache';
 
 const REVIEW_LIMIT = 10;
 
@@ -22,10 +24,21 @@ type BazaarvoiceReviewsResponse = {
 };
 
 export async function fetchReviews(bazaarvoiceProductId: string): Promise<BazaarvoiceReviewData[]> {
+  'use cache';
+  cacheLife('days');
+
   const sanitizedId = bazaarvoiceProductId.trim();
   if (!sanitizedId) {
     return [];
   }
+
+  cacheTag(CacheTags.Bazaarvoice);
+  cacheTag(CacheTags.BazaarvoiceProduct(sanitizedId));
+
+  console.log('[CACHE TAGS - fetch-reviews.ts]', [
+    `${CacheTags.Bazaarvoice}`,
+    `${CacheTags.BazaarvoiceProduct(sanitizedId)}`,
+  ]);
 
   if (!config.bazaarvoice.apiUrl || !config.bazaarvoice.apiKey) {
     console.error('[fetch-reviews] Bazaarvoice API configuration is missing');

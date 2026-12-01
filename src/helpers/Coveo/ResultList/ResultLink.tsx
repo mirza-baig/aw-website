@@ -38,6 +38,9 @@ export const ResultLink: FunctionComponent<InteractiveResultProps> = (props) => 
       title={props.result.raw['ew_documenttitle'] as string}
       target="_blank"
       rel="noreferrer"
+      onClick={() => {
+        controller.select();
+      }}
     >
       {props.children}
     </a>

@@ -7,9 +7,17 @@ import { JSX, KeyboardEvent, MouseEvent, useEffect, useRef, useState } from 'rea
 import { createPortal } from 'react-dom';
 
 import { Sitecore } from '.sitecore/AndersenWindows.model';
+
+export const DEFAULT_SWATCH_CLASSES = 'mx-xxxs h-[30px] w-[30px] overflow-hidden rounded-full';
+
+type SwatchesProps = Sitecore.Components.General.SwatchCollections.SwatchCollections & {
+  swatchClasses?: string;
+};
+
 export const Swatches = ({
   swatchesCollection,
-}: Sitecore.Components.General.SwatchCollections.SwatchCollections) => {
+  swatchClasses = DEFAULT_SWATCH_CLASSES,
+}: SwatchesProps) => {
   const { swatches } = swatchesCollection;
   const { currentScreenWidth } = useCurrentScreenType();
 
@@ -56,7 +64,7 @@ export const Swatches = ({
   };
 
   const Swatch = (props: ImageFieldValue) => (
-    <div className="mx-xxxs h-[30px] w-[30px] overflow-hidden rounded-full">
+    <div className={swatchClasses}>
       <ImageWrapper
         imageLayout="intrinsic"
         image={{

@@ -90,8 +90,12 @@ const getValueByKey = (object: Item, key: string): string | string[] | ImageFiel
           ),
         };
       }
-      // In order to render product type links we need to lookup for windowsProductTypes or doorsProductTypes key
-      if (key === 'windowsProductTypes' || key === 'doorsProductTypes') {
+      // In order to render product type links we need to lookup the product type bucket keys
+      if (
+        key === 'windowsProductTypes' ||
+        key === 'doorsProductTypes' ||
+        key === 'stormDoorsProductTypes'
+      ) {
         const typeList = (object.fields?.[key] as any[] | undefined) ?? [];
         return typeList.map((item: any) => {
           const productTypeLookupFields = getProductTypeLookupField(item);

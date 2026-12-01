@@ -34,7 +34,7 @@ export const BrandHardwareAttributeTheme = (): ThemeFile | BrandHardwareAttribut
         optionsListImageWrapper: ` attribute-options__list-img-wrapper text-center text-[16px] block relative p-2 `,
         optionsListImage: ` block h-auto w-full `,
         disclaimer: ` attribute-options__disclaimer pt-[20px] pl-[15px] mr-[15px] mb-[15px] text-[14px] leading-tight `,
-        unselected: ` border-none p-2`,
+        unselected: ` border-gray p-1 border-1 hover:border-black [&_img]:p-[3px] `,
         selected: ` border-primary p-1 border-4 `,
       },
     },

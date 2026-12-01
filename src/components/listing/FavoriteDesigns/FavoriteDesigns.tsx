@@ -18,10 +18,6 @@ import { shareServicesToExclude } from './helpers/FavoriteDesigns.helper';
 import { DesignProps } from './helpers/FavoriteDesignsTypes.helper';
 import { Sitecore } from '.sitecore/AndersenWindows.model';
 
-declare global {
-  let a2a_config: A2AConfig | undefined;
-}
-
 interface A2AConfig {
   onclick?: number;
   num_services?: number;

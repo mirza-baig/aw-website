@@ -1,14 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ComponentRendering } from '@sitecore-content-sdk/nextjs';
-import config from 'aw.config.server';
+import config from 'aw.config';
+import { CacheTags } from 'lib/cache/cache-tags';
 import { ComponentProps } from 'lib/component-props';
-import { loader } from 'lib/feature-flags/loader';
 import { mapItemFieldResultsToObject } from 'lib/graphql/mappers/map-item-field-results-to-object';
 import { mapSearchResults } from 'lib/graphql/mappers/map-search-results';
 import { IntegratedGraphQlResult } from 'lib/graphql/types/integrated-graphql-result';
 import { ItemFieldResult } from 'lib/graphql/types/item-field-result';
 import { ItemSearchResults } from 'lib/graphql/types/item-search-results';
 import { withDatasourceCheck } from 'lib/utils/sitecore-utils/with-datasource-check';
+import { cacheLife, cacheTag } from 'next/cache';
 import { JSX } from 'react';
 
 import { ProductSwatch } from './helpers/product-swatch';
@@ -24,7 +25,10 @@ type ProductIntroProps = ComponentProps &
   };
 
 async function ProductIntro_Default(props: ProductIntroProps): Promise<JSX.Element> {
-  const { fields, awAggregateRating } = await getComponentServerProps(props.rendering);
+  const { fields, awAggregateRating } = await getComponentServerProps(
+    props.rendering,
+    props.websiteStaticState.featureFlags
+  );
 
   return (
     <ProductIntroClient
@@ -47,11 +51,23 @@ type IntegratedGraphQl = IntegratedGraphQlResult<{
 }>;
 
 async function fetchBazaarvoiceRating(productId: string, featureFlags: any) {
+  'use cache';
+  cacheLife('days');
+
   if (featureFlags.releaseSchemaOrgGraph) {
     return null;
   }
   try {
     const sanitizeProductId = productId.replaceAll(/\s/g, '');
+
+    cacheTag(CacheTags.Bazaarvoice);
+    cacheTag(CacheTags.BazaarvoiceProduct(sanitizeProductId));
+
+    console.log('[CACHE TAGS - ProductIntro.tsx]', [
+      `${CacheTags.Bazaarvoice}`,
+      `${CacheTags.BazaarvoiceProduct(sanitizeProductId)}`,
+    ]);
+
     const apiKey = config.bazaarvoice.apiKey;
     const baseUrl = config.bazaarvoice.apiUrl;
 
@@ -69,11 +85,9 @@ async function fetchBazaarvoiceRating(productId: string, featureFlags: any) {
   }
 }
 
-async function getComponentServerProps(rendering: ComponentRendering) {
+async function getComponentServerProps(rendering: ComponentRendering, featureFlags: any) {
   let result: any = {};
   const productReviewStaticProps: { staticProductReview?: any; awAggregateRating?: any } = {};
-
-  const featureFlags = await loader();
 
   // First part
   if (rendering.fields !== undefined && 'data' in rendering.fields) {

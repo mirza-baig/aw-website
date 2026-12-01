@@ -3,7 +3,7 @@
 import { Item, useSitecore } from '@sitecore-content-sdk/nextjs';
 import { useAsPath } from 'lib/hooks/use-as-path';
 import { VisualizationReferralProvider } from 'lib/renoworks/visualization-referral-context';
-import { JSX, ReactNode, useEffect, useRef, useState } from 'react';
+import { JSX, ReactNode, useEffect, useState } from 'react';
 import { DesignToolQueryItem } from 'src/app/api/aw/design-tool/design-tool-option-by-id/get-option-by-id';
 import KampyleScript from 'src/helpers/KampyleScript/KampyleScript';
 import { useTheme } from 'src/lib/context/ThemeContext';
@@ -40,15 +40,15 @@ import { Sitecore } from '.sitecore/AndersenWindows.model';
 // Storms doors only have an exterior, so we need to handle that
 const StormdoorProductPrefixes = ['aw_6_series_', 'aw_8_series_', 'aw_10_series_', 'emco_'];
 
-const IsStormDoor = (productId: string) => {
+function isStormDoor(productId: string) {
   return StormdoorProductPrefixes.some((_) => productId?.startsWith(_));
-};
+}
 
-const RenderCurrentView = (
+function renderCurrentView(
   designToolRouter: DesignToolRouter,
   moduleData: DesignToolDataProps,
   props: DesignToolProps
-): JSX.Element => {
+): JSX.Element {
   if (
     designToolRouter?.routeData?.option == undefined &&
     designToolRouter?.routeData?.product == undefined
@@ -72,21 +72,33 @@ const RenderCurrentView = (
   }
 
   return <></>;
-};
+}
+
+function pathMapper(path: string) {
+  const urlParts = GetUrlParts(path);
+
+  const attributes: AttributeParameters = {};
+  urlParts.query?.split('&').forEach((x: string) => {
+    const queryKeyValue = x.split('=');
+    attributes[queryKeyValue[0] as keyof unknown] = decodeURIComponent(queryKeyValue[1]);
+  });
+
+  return attributes;
+}
 
 type DesignToolProps = Sitecore.Components.Tool.DesignTool.DesignTool & {
   placeholder: ReactNode;
   visualizerHandshakeUrlEnabled?: boolean;
 };
 
-export function DesignToolClient(props: DesignToolProps): JSX.Element {
+export function DesignToolClient(props: DesignToolProps): JSX.Element | null {
   // Resume links can arrive with the route in the query string instead of the fragment (see
   // resume-url.ts). This has to happen during the first render rather than in an effect: by the
   // time effects run, `useAsPath` below has already read the old hash, so the router would make a
   // wasted lookup and flash the Start view before correcting itself.
-  const resumeRouteChecked = useRef(false);
-  if (!resumeRouteChecked.current) {
-    resumeRouteChecked.current = true;
+  const [resumeRouteChecked, setResumeRouteChecked] = useState(false);
+  if (!resumeRouteChecked) {
+    setResumeRouteChecked(true);
     applyResumeRoute();
   }
 
@@ -94,7 +106,6 @@ export function DesignToolClient(props: DesignToolProps): JSX.Element {
   const [previewImage, setPreviewImage] = useState<boolean | undefined>(true);
   const moduleData = mapDesignToolPropsToViewModelProps(props);
   const [browserReady, setBrowserReady] = useState<boolean>(false);
-  useEffect(() => setBrowserReady(true), [props]);
 
   const [routeData, setRouteData] = useState<DesignToolRouteData>(DefaultDesignToolRouteData);
   const [navigationVisible, setNavigationVisible] = useState<boolean>(false);
@@ -107,15 +118,80 @@ export function DesignToolClient(props: DesignToolProps): JSX.Element {
   const { page } = useSitecore();
   const language = page.locale ?? 'en';
 
+  const cssHidingBlockId = 'design-tool-2-css-hiding-block';
+
+  const addCSSHidingBlock = () => {
+    const cssHidingBlock = document.getElementById(cssHidingBlockId);
+
+    // Remove existing style element if it exists before adding a new one
+    if (cssHidingBlock) {
+      cssHidingBlock.remove();
+    }
+
+    const styleElement = document.createElement('style');
+    styleElement.id = cssHidingBlockId;
+    styleElement.textContent = `
+        body.design-tool-2-module {
+          overflow-x: hidden;
+        }
+
+        @media screen and (min-width:672px)
+        {
+          body.design-tool-2-module header #header,
+          body.design-tool-2-module:not(.design-tool-2-navigation-visible) footer #footer,
+          body.design-tool-2-module:not(.design-tool-2-navigation-visible) #pre-footer
+          {
+            visibility: hidden;
+            opacity: 0;
+            height: 0;
+            transition: visibility 0s linear 300ms, opacity 300ms;
+            overflow: hidden;
+          }
+
+          body.design-tool-2-module header #header.visible,
+          body.design-tool-2-module.design-tool-2-navigation-visible footer #footer,
+          body.design-tool-2-module.design-tool-2-navigation-visible #pre-footer
+          {
+            visibility: visible;
+            opacity: 1;
+            height: auto;
+            transition: visibility 0s linear 0s, opacity 300ms;
+          }
+
+          body.designtool2-module a#backToTop
+          {
+            bottom: 60px;
+          }
+        }
+
+        @media print {
+          #header, #footer, #pre-footer {
+            display: none;
+          }
+        }
+      `;
+
+    document.body.appendChild(styleElement);
+    document.body.classList.add('design-tool-2-module');
+  };
+
+  const removeCSSHidingBlock = () => {
+    const styleElement = document.getElementById(cssHidingBlockId);
+    if (styleElement) {
+      styleElement.remove();
+    }
+    document.body.classList.remove('design-tool-2-module');
+  };
+
   const updateRouteData = (updateAWViewModel = true) => {
     const urlParts = GetUrlParts(asPath);
     let newAWViewModel = undefined;
 
     if (urlParts?.attributeIndex) {
-      const attributeIndex = parseInt(urlParts.attributeIndex);
+      const attributeIndex = Number.parseInt(urlParts.attributeIndex);
       const product = designToolRouter.getProductFromProductId(urlParts.option);
       if (updateAWViewModel) {
-        newAWViewModel = IsStormDoor(product?.renoworksKey?.toLowerCase())
+        newAWViewModel = isStormDoor(product?.renoworksKey?.toLowerCase())
           ? new StormdoorViewModelBuilder(product, designToolRouter.moduleData)
           : new AWViewModelBuilder(product, designToolRouter.moduleData);
       }
@@ -137,12 +213,32 @@ export function DesignToolClient(props: DesignToolProps): JSX.Element {
     sessionStorage.removeItem('awDTGlassReached');
   }, []);
 
-  // add the designtool2 class to the body so that css overrides take place.
+  // add the designtool2 class to the head so that css overrides take place.
   useEffect(() => {
-    document.body.classList.add('design-tool-2-module');
-  });
+    addCSSHidingBlock();
 
+    return () => {
+      // Cleanup on unmount
+      removeCSSHidingBlock();
+    };
+  }, []);
+
+  // eslint-disable-next-line react-hooks/immutability
   useEffect(() => {
+    const getOptionIndex = (
+      options: typeof designToolRouter.moduleData.options,
+      optionId: string | undefined
+    ) => {
+      return options?.findIndex((routeOption) => routeOption?.id === optionId);
+    };
+
+    const getProductIndex = (
+      products: typeof designToolRouter.moduleData.products,
+      productId: string | undefined
+    ) => {
+      return products?.findIndex((routeProduct) => routeProduct?.id === productId);
+    };
+
     async function getProductsById() {
       try {
         const urlParts = GetUrlParts(asPath);
@@ -201,9 +297,7 @@ export function DesignToolClient(props: DesignToolProps): JSX.Element {
             newOptions.forEach((option) => {
               parentObj?.options?.push(option?.id);
 
-              const index = designToolRouter.moduleData.options?.findIndex(
-                (routeOption) => routeOption?.id === option?.id
-              );
+              const index = getOptionIndex(designToolRouter.moduleData.options, option?.id);
               if (index > -1) {
                 designToolRouter.moduleData.options[index] = option;
               } else {
@@ -218,9 +312,7 @@ export function DesignToolClient(props: DesignToolProps): JSX.Element {
             newProducts.forEach((product: any) => {
               parentObj?.products.push(product.id);
 
-              const index = designToolRouter.moduleData.products.findIndex(
-                (routeOption) => routeOption.id === product?.id
-              );
+              const index = getProductIndex(designToolRouter.moduleData.products, product?.id);
               if (index > -1) {
                 designToolRouter.moduleData.products[index] = product;
               } else {
@@ -241,112 +333,61 @@ export function DesignToolClient(props: DesignToolProps): JSX.Element {
       }
     }
     getProductsById();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asPath]);
 
-  const RenderCSSHidingBlock = () => {
-    return (
-      <style>
-        {`body.design-tool-2-module {
-            overflow-x: hidden;
-          }
+  useEffect(() => {
+    const timeoutId = globalThis.setTimeout(() => {
+      setBrowserReady(true);
+    }, 0);
 
-          @media screen and (min-width:672px)
-          {
-            body.design-tool-2-module header #header,
-            body.design-tool-2-module section.breadcrumbs-module,
-            body.design-tool-2-module:not(.design-tool-2-navigation-visible) footer #footer,
-            body.design-tool-2-module:not(.design-tool-2-navigation-visible) #pre-footer
-            {
-              visibility: hidden;
-              opacity: 0;
-              height: 0;
-              transition: visibility 0s linear 300ms, opacity 300ms;
-              overflow: hidden;
-            }
+    return () => globalThis.clearTimeout(timeoutId);
+  }, []);
 
-            body.design-tool-2-module header #header.visible,
-            body.design-tool-2-module section.breadcrumbs-module.visible,
-            body.design-tool-2-module.design-tool-2-navigation-visible footer #footer,
-            body.design-tool-2-module.design-tool-2-navigation-visible #pre-footer
-            {
-              visibility: visible;
-              opacity: 1;
-              height: auto;
-              transition: visibility 0s linear 0s, opacity 300ms;
-            }
-
-            body.designtool2-module a#backToTop
-            {
-              bottom: 60px;
-            }
-          }
-
-          @media print {
-            #header, #footer, #pre-footer {
-              display: none;
-            }
-          }`}
-      </style>
-    );
-  };
-
-  const pathMapper = (path: string) => {
-    const urlParts = GetUrlParts(path);
-
-    const attributes: AttributeParameters = {};
-    urlParts.query?.split('&').forEach((x: string) => {
-      const queryKeyValue = x.split('=');
-      attributes[queryKeyValue[0] as keyof unknown] = decodeURIComponent(queryKeyValue[1]);
-    });
-
-    return attributes;
-  };
+  if (!browserReady) {
+    return null;
+  }
 
   return (
-    <>
-      {browserReady && (
-        <div className={theme.classes.wrapper}>
-          <DesignToolContext.Provider
-            value={{
-              designToolProps: props,
-              designToolRouter: designToolRouter,
-              viewModel: moduleData,
-              routeData: routeData,
-              setRouteData: setRouteData,
-              renderingData: props.rendering,
-              previewImage: previewImage,
-              setPreviewImage: setPreviewImage,
-            }}
+    <div className={theme.classes.wrapper}>
+      <DesignToolContext.Provider
+        value={{
+          designToolProps: props,
+          designToolRouter: designToolRouter,
+          viewModel: moduleData,
+          routeData: routeData,
+          setRouteData: setRouteData,
+          renderingData: props.rendering,
+          previewImage: previewImage,
+          setPreviewImage: setPreviewImage,
+        }}
+      >
+        <VisualizationReferralProvider fields={props.fields}>
+          <Renoworks
+            product={designToolRouter?.routeData?.product}
+            pathMapper={pathMapper}
+            apiConfig={moduleData}
+            pageSize={0}
+            visualizerHandshakeUrlEnabled={props.visualizerHandshakeUrlEnabled}
           >
-            <VisualizationReferralProvider fields={props.fields}>
-              <Renoworks
-                product={designToolRouter?.routeData?.product}
-                pathMapper={pathMapper}
-                apiConfig={moduleData}
-                pageSize={0}
-                visualizerHandshakeUrlEnabled={props.visualizerHandshakeUrlEnabled}
-              >
-                <MainBackground {...moduleData}></MainBackground>
-                <HeaderLogo
-                  props={moduleData}
-                  navigationVisible={navigationVisible}
-                  setNavigationVisible={setNavigationVisible}
-                ></HeaderLogo>
-                {(designToolRouter?.routeData?.option || designToolRouter?.routeData?.product) && (
-                  <div className={theme.classes.headerNavWrapper}>
-                    <HeaderNav></HeaderNav>
-                  </div>
-                )}
-                <div className={theme.classes.stepWrapper}>
-                  {RenderCurrentView(designToolRouter, designToolRouter.moduleData, props)}
-                </div>
-                {RenderCSSHidingBlock()}
-              </Renoworks>
-            </VisualizationReferralProvider>
-            <KampyleScript />
-          </DesignToolContext.Provider>
-        </div>
-      )}
-    </>
+            <MainBackground {...moduleData}></MainBackground>
+            <HeaderLogo
+              props={moduleData}
+              navigationVisible={navigationVisible}
+              setNavigationVisible={setNavigationVisible}
+            ></HeaderLogo>
+            {(designToolRouter?.routeData?.option || designToolRouter?.routeData?.product) && (
+              <div className={theme.classes.headerNavWrapper}>
+                <HeaderNav></HeaderNav>
+              </div>
+            )}
+            <div className={theme.classes.stepWrapper}>
+              {renderCurrentView(designToolRouter, designToolRouter.moduleData, props)}
+            </div>
+          </Renoworks>
+        </VisualizationReferralProvider>
+        <KampyleScript />
+      </DesignToolContext.Provider>
+    </div>
   );
 }

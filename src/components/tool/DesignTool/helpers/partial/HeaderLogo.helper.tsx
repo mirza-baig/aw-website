@@ -1,6 +1,6 @@
 // Global
 import ImageWrapper from 'helpers/Media/ImageWrapper';
-import { Dispatch, SetStateAction } from 'react';
+import { Dispatch, SetStateAction, useEffect } from 'react';
 import { useTheme } from 'src/lib/context/ThemeContext';
 
 // Components
@@ -24,14 +24,32 @@ export const HeaderLogo = ({
   const showHeader = () => {
     const header = document.querySelector('header #header');
     header?.classList?.add('visible');
-    const breadcrumbs = document.querySelector('header #header .my-8');
-    breadcrumbs?.classList?.add('visible');
-
     document?.body?.classList?.add('design-tool-2-navigation-visible');
     setNavigationVisible(true);
   };
 
-  return !navigationVisible ? (
+  const removeNavigationClasses = () => {
+    const header = document.querySelector('header #header');
+    header?.classList?.remove('visible');
+    document?.body?.classList?.remove('design-tool-2-navigation-visible');
+    setNavigationVisible(false);
+  };
+
+  useEffect(() => {
+    // Remove navigation classes on initial load
+    removeNavigationClasses();
+
+    return () => {
+      // Remove navigation classes on unmount
+      removeNavigationClasses();
+    };
+    // No dependencies, only run on unmount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return navigationVisible ? (
+    <></>
+  ) : (
     <button
       type="button"
       className={theme.classes.logoLink}
@@ -45,7 +63,5 @@ export const HeaderLogo = ({
         additionalDesktopClasses={theme.classes.imageWrapper}
       ></ImageWrapper>
     </button>
-  ) : (
-    <></>
   );
 };

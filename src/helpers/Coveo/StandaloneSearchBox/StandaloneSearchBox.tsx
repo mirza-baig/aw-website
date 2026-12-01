@@ -10,7 +10,7 @@ import {
   Unsubscribe,
 } from '@coveo/headless';
 import { Field, LinkField, useSitecore } from '@sitecore-content-sdk/nextjs';
-import config from 'aw.config.client';
+import config from 'aw.config';
 import { useTheme } from 'lib/context/ThemeContext';
 import { buildEngine } from 'lib/coveo';
 import { replaceTokenInCoveoExpression } from 'lib/coveo/utils';
@@ -44,17 +44,11 @@ export type StandaloneSearchBoxProps = {
 export const StandaloneSearchBox: FunctionComponent<StandaloneSearchBoxProps> = (props) => {
   const { themeName, themeData } = useTheme(StandaloneSearchBoxTheme);
 
-  const [redirectionTrigggered, setRedirectionTrigggered] = useState(false);
-
   const standaloneSearchBoxController = useRef<HeadlessStandaloneSearchBox | null>(null);
   const instantResultsController = useRef<HeadlessInstantResults | null>(null);
-  const [standaloneSearchBoxState, setStandaloneSearchBoxState] = useState(
-    standaloneSearchBoxController.current?.state
-  );
-
-  const [instantResultsState, setInstantResultsState] = useState(
-    instantResultsController.current?.state
-  );
+  const [standaloneSearchBoxState, setStandaloneSearchBoxState] =
+    useState<HeadlessStandaloneSearchBox['state']>();
+  const [instantResultsState, setInstantResultsState] = useState<HeadlessInstantResults['state']>();
 
   const { page } = useSitecore();
   const router = useRouter();
@@ -72,7 +66,21 @@ export const StandaloneSearchBox: FunctionComponent<StandaloneSearchBoxProps> = 
 
   const minLength = Number.isNaN(rawMinLength) ? 5 : rawMinLength;
   const minSuggestionsLength = Number.isNaN(rawMinSuggestionsLength) ? 3 : rawMinSuggestionsLength;
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [localValue, setLocalValue] = useState('');
 
+  function subscribeToStateChangesAndReturnCleanup(unsubscribers: Array<Unsubscribe | undefined>) {
+    unsubscribers?.push(
+      // Subscribe to standalone search controller
+      standaloneSearchBoxController.current?.subscribe(() => {
+        setStandaloneSearchBoxState(standaloneSearchBoxController.current?.state);
+      }),
+      // Subscribe to instant results controller
+      instantResultsController.current?.subscribe(() => {
+        setInstantResultsState(instantResultsController.current?.state);
+      })
+    );
+  }
   useEffect(() => {
     const allunsubscribers: Array<() => void> = [];
 
@@ -111,6 +119,10 @@ export const StandaloneSearchBox: FunctionComponent<StandaloneSearchBoxProps> = 
           maxResultsPerQuery: showSuggestions.value ? numberOfSuggestions.value : 0,
         },
       });
+
+    setStandaloneSearchBoxState(standaloneSearchBoxController.current?.state);
+    setInstantResultsState(instantResultsController.current?.state);
+    setIsInitialized(true);
 
     const { updateSearchConfiguration } = loadSearchConfigurationActions(_engine);
     _engine.dispatch(
@@ -151,58 +163,33 @@ export const StandaloneSearchBox: FunctionComponent<StandaloneSearchBoxProps> = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.coveoAccessToken]);
 
-  useEffect(() => {
-    if (redirectionTrigggered) {
-      const value = standaloneSearchBoxController.current?.state?.value ?? '';
-
-      if (toggleSearchBoxVisibility) {
-        toggleSearchBoxVisibility(false);
-      }
-      setRedirectionTrigggered(false);
-
-      let currentPathName = window.location.pathname;
-      const targetUrl = new URL(`${window.location.origin}${redirectionUrl.value.href ?? ''}`);
-
-      if (targetUrl) {
-        currentPathName = currentPathName.replace(/\/$/, '');
-
-        // If standalone searchbox component present in same page as redirectionalUrl then we need to update only hash
-        if (currentPathName === targetUrl.pathname) {
-          window.location.hash = `q=${encodeURIComponent(value)}`;
-        } else {
-          targetUrl.hash += `q=${encodeURIComponent(value)}`;
-          window.location.href = targetUrl.toString();
-        }
-      }
+  function performRedirect(value: string) {
+    if (toggleSearchBoxVisibility) {
+      toggleSearchBoxVisibility(false);
     }
-    // We only need to run this useEffect if the redirectionTrigggered dependency changes.
-    // Suggested deps are not required for the useEffect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [redirectionTrigggered]);
-  const [localValue, setLocalValue] = useState('');
 
-  const subscribeToStateChangesAndReturnCleanup = (
-    unsubscribers: Array<Unsubscribe | undefined>
-  ) => {
-    // Subscribe to standalone search controller
-    unsubscribers?.push(
-      standaloneSearchBoxController.current?.subscribe(() => {
-        setStandaloneSearchBoxState(standaloneSearchBoxController.current?.state);
-      })
+    let currentPathName = globalThis.location.pathname;
+
+    const targetUrl = new URL(
+      redirectionUrl.value.href ?? '',
+      config.app.linkOrigin || globalThis.location.origin
     );
-    // Subscribe to instant results controller
-    unsubscribers?.push(
-      instantResultsController.current?.subscribe(() =>
-        setInstantResultsState(instantResultsController.current?.state)
-      )
-    );
-  };
+
+    currentPathName = currentPathName.replace(/\/$/, '');
+
+    if (targetUrl.origin === globalThis.location.origin && currentPathName === targetUrl.pathname) {
+      globalThis.location.hash = `q=${encodeURIComponent(value)}`;
+    } else {
+      targetUrl.hash += `q=${encodeURIComponent(value)}`;
+      globalThis.location.href = targetUrl.toString();
+    }
+  }
 
   function isEnterKey(e: React.KeyboardEvent<HTMLInputElement>) {
     return e.key === 'Enter';
   }
 
-  if (!engine || !standaloneSearchBoxController?.current) {
+  if (!engine || !isInitialized) {
     return null;
   }
 
@@ -226,7 +213,7 @@ export const StandaloneSearchBox: FunctionComponent<StandaloneSearchBoxProps> = 
             if (value.length >= minLength) {
               standaloneSearchBoxController.current?.updateText(value);
               standaloneSearchBoxController.current?.submit();
-              setRedirectionTrigggered(true);
+              performRedirect(value);
             }
           }}
           aria-label="Submit search"
@@ -267,7 +254,7 @@ export const StandaloneSearchBox: FunctionComponent<StandaloneSearchBoxProps> = 
                 if (value.length >= minLength) {
                   standaloneSearchBoxController.current?.updateText(value);
                   standaloneSearchBoxController.current?.submit();
-                  setRedirectionTrigggered(true);
+                  performRedirect(value);
                   setFocused(false);
                 }
               }
@@ -328,7 +315,7 @@ export const StandaloneSearchBox: FunctionComponent<StandaloneSearchBoxProps> = 
                       type="button"
                       onMouseDown={() => {
                         standaloneSearchBoxController?.current?.selectSuggestion(value);
-                        setRedirectionTrigggered(true);
+                        performRedirect(value);
                       }}
                       dangerouslySetInnerHTML={{ __html: suggestion.highlightedValue }}
                       className="w-full text-left"

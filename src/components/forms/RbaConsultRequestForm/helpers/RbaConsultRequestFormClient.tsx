@@ -3,11 +3,11 @@
 import classNames from 'classnames';
 import { Field, FieldProps, Form, Formik } from 'formik';
 import { useCustomFormRecaptcha } from 'helpers/CustomForms/useCustomFormRecaptcha';
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import { RichTextWrapper } from 'helpers/RichTextWrapper';
 import { useTheme } from 'lib/context/ThemeContext';
 import { useAsPath } from 'lib/hooks/use-as-path';
 import { useState } from 'react';
-import TagManager from 'react-gtm-module';
 import { MaskedInput } from 'react-text-mask-modern';
 import * as Yup from 'yup';
 
@@ -111,7 +111,7 @@ export function RbaConsultRequestFormClient(props: RbaConsultRequestFormProps) {
           <div className="items-top mb-s text-center font-sans text-sm-m font-heavy text-theme-text md:text-m [&_a:hover]:underline">
             <h2>{props.fields?.thankYouHeading?.value}</h2>
           </div>
-          <div className="mb-s text-center text-body text-theme-body text-black">
+          <div className="mb-s text-center text-body text-theme-body">
             <div className="body-copy">{props.fields?.thankYouText?.value}</div>
           </div>
         </div>
@@ -156,15 +156,13 @@ export function RbaConsultRequestFormClient(props: RbaConsultRequestFormProps) {
                   setShowSubmitError(false);
                   setResponseOk(true);
                   // If form submission is successful then push data to GTM
-                  TagManager.dataLayer({
-                    dataLayer: {
-                      event: 'rba_request_quote_form',
-                      form_name: 'Rba Consult Request Form',
-                      form_submit_text: 'Request a Consultation',
-                      request_type: values.contactType,
-                      store_location: values.zipCode,
-                      store_number: queryStringStoreId,
-                    },
+                  pushToDataLayer({
+                    event: 'rba_request_quote_form',
+                    form_name: 'Rba Consult Request Form',
+                    form_submit_text: 'Request a Consultation',
+                    request_type: values.contactType,
+                    store_location: values.zipCode,
+                    store_number: queryStringStoreId,
                   });
                 } else {
                   console.error('Error:', response.statusText);
@@ -329,7 +327,7 @@ export function RbaConsultRequestFormClient(props: RbaConsultRequestFormProps) {
                               name="canadaDisclaimer"
                               checked={values.canadaDisclaimer}
                               className={classNames(
-                                'input customTickIcon invalidInput peer h-[20px] w-[20px] cursor-pointer appearance-none border border-dark-gray checked:bg-black! hover:border-black focus:bg-gray focus:ring-0!',
+                                'input customTickIcon invalidInput peer size-[20px] cursor-pointer appearance-none border border-dark-gray checked:bg-black! hover:border-black focus:bg-gray focus:ring-0!',
                                 errors.canadaDisclaimer && touched.canadaDisclaimer
                                   ? themeData.classes.textInputError
                                   : ''

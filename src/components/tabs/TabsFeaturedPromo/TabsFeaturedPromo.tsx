@@ -46,7 +46,7 @@ function TabsFeaturedPromo_Default(props: TabsFeaturedPromoProps) {
 
   const { children } = fields ?? {};
 
-  const { themeName, themeData } = useTheme(TabsFeaturedPromoTheme);
+  const { themeData } = useTheme(TabsFeaturedPromoTheme);
   const { currentScreenWidth } = useCurrentScreenType();
 
   const titlesScroller = useRef<HTMLDivElement>(null);
@@ -209,12 +209,10 @@ function TabsFeaturedPromo_Default(props: TabsFeaturedPromoProps) {
         <>
           {collection?.fields?.headlineText?.value !== '' && (
             <div className={themeData.classes.tabsClasses.tabHeadlineWrapper}>
-              {themeName === 'aw' && (
-                <SvgIcon
-                  icon="orange-triangle"
-                  className={themeData.classes.tabsClasses.tabHeadlineIcon}
-                />
-              )}
+              <SvgIcon
+                icon="orange-triangle"
+                className={themeData.classes.tabsClasses.tabHeadlineIcon}
+              />
               <Headline
                 fields={collection?.fields}
                 classes={themeData.classes.tabsClasses.tabHeadline}
@@ -259,7 +257,7 @@ function TabsFeaturedPromo_Default(props: TabsFeaturedPromoProps) {
                       )}
                     >
                       <button
-                        className="text-left"
+                        className={themeData.classes.tabsClasses.tabTitleButton}
                         onClick={() => selectTab(itemIndex, collectionIndex)}
                         onKeyDown={(e) => {
                           if (e.code === 'Enter' || e.code === 'Space') {

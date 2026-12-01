@@ -15,7 +15,7 @@ import {
   Unsubscribe,
 } from '@coveo/headless';
 import { Page } from '@sitecore-content-sdk/nextjs';
-import config from 'aw.config.client';
+import config from 'aw.config';
 import classNames from 'classnames';
 import BodyCopy from 'helpers/BodyCopy/BodyCopy';
 import Component, { ComponentBackgroundVariants } from 'helpers/Component/Component';
@@ -190,19 +190,12 @@ export function XupCardCollectionDynamicClient(props: XupCardCollectionDynamicPr
 
   const maxCardsPerRow: number = Number.parseInt(getEnum<string>(props.fields?.cardsPerRow) ?? '3');
 
+  const isMobile = currentScreenWidth < getBreakpoint('md');
+
   const XupSliderSettings = {
-    dots: false,
+    dots: isMobile,
     infinite: false,
-    slidesToShow: maxCardsPerRow,
-    responsive: [
-      {
-        breakpoint: getBreakpoint('md'),
-        settings: {
-          slidesToShow: 1,
-          dots: true,
-        },
-      },
-    ],
+    slidesToShow: isMobile ? 1 : maxCardsPerRow,
   };
 
   const LightboxSliderSettings = {
@@ -216,13 +209,14 @@ export function XupCardCollectionDynamicClient(props: XupCardCollectionDynamicPr
 
   // Render Xup cardcollection based XupDisplayStyle
   const renderCardColection = (): ReactElement => {
-    if (currentScreenWidth < getBreakpoint('md')) {
+    if (isMobile) {
       // Renderings for mobile devices
       if (mobileDisplayStyle === 'grid') {
         return <GridDisplay renderXupCard={renderXupCard} resultListState={resultListState} />;
       } else {
         return (
           <SliderDisplay
+            key="mobile-slider"
             sliderSettings={XupSliderSettings}
             renderXupCard={renderXupCard}
             resultListState={resultListState}
@@ -243,6 +237,7 @@ export function XupCardCollectionDynamicClient(props: XupCardCollectionDynamicPr
 
       return (
         <SliderDisplay
+          key="desktop-slider"
           sliderSettings={XupSliderSettings}
           renderXupCard={renderXupCard}
           resultListState={resultListState}

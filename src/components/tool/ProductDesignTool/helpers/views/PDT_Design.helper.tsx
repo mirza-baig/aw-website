@@ -1,6 +1,7 @@
 import { Link as Linkfield, Text } from '@sitecore-content-sdk/nextjs';
 import { ButtonPrimaryClasses } from 'helpers/Button/buttons/btn--primary';
 import { ButtonTertiaryClasses } from 'helpers/Button/buttons/btn--tertiary';
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import { SliderWrapper } from 'helpers/SliderWrapper';
 import { SliderRefType } from 'helpers/SliderWrapper/SliderWrapper';
 import SvgIcon from 'helpers/SvgIcon/SvgIcon';
@@ -9,7 +10,6 @@ import { useAsPath } from 'lib/hooks/use-as-path';
 import { PreviewImage, RenderAttribute, useRenoworks } from 'lib/renoworks';
 // Removing for temporary fix of using history: import { useRouter } from 'next/navigation';
 import { MouseEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import TagManager from 'react-gtm-module';
 import Slider from 'react-slick';
 import { DesignToolStepName } from 'src/lib/renoworks/designtool';
 import { RenoworksKeys, RenoworksProductSide } from 'src/lib/renoworks/renoworks';
@@ -75,7 +75,7 @@ const PillCTA = ({
 
   return (
     <div className={`flex ${centerButton ? 'justify-center' : 'justify-end'} w-full ${className}`}>
-      <div className="relative group flex items-center px-2">
+      <div className="group relative flex items-center px-2">
         <button
           onClick={handlePillCTAClick}
           className={`${theme.ctaSection.pillCTA} ${
@@ -217,7 +217,7 @@ function RenderNavNextButtonElement(props: {
       aria-label="Move to next step"
       onClick={nextAttribute}
     >
-      Next <SvgIcon icon="arrow" size="16" className="ml-[4px]"></SvgIcon>
+      Next <SvgIcon icon="arrow" size="16" className="ml-1"></SvgIcon>
     </button>
   ) : (
     <RenderRAQElement {...RenderRAQElementProps} />
@@ -368,6 +368,7 @@ export const Design = (props: ProductDesignToolProps) => {
       newIndex = viewModel.attributes.length - 1;
     }
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAttributeIndex(newIndex);
 
     const SummaryIndex = getStartIndex('Summary', viewModel.progressBar || []);
@@ -724,17 +725,15 @@ export const Design = (props: ProductDesignToolProps) => {
 
     const destinationURL = props.fields?.getAQuoteLink?.value?.href?.split('?')[0];
 
-    TagManager.dataLayer({
-      dataLayer: {
-        event: 'design_tool_get_quote',
-        link_text: props.fields?.getAQuoteLink?.value?.text,
-        link_url: destinationURL != 'undefined' ? destinationURL : '',
-        link_domain: destinationURL != 'undefined' ? hostName : '',
-        product_name: props.fields?.product?.name,
-        product_id: _selections['Product ID#'] ?? '',
-        interior_color: _selections['Interior Color'] ?? '',
-        exterior_color: _selections['Exterior Color'] ?? '',
-      },
+    pushToDataLayer({
+      event: 'design_tool_get_quote',
+      link_text: props.fields?.getAQuoteLink?.value?.text,
+      link_url: destinationURL != 'undefined' ? destinationURL : '',
+      link_domain: destinationURL != 'undefined' ? hostName : '',
+      product_name: props.fields?.product?.name,
+      product_id: _selections['Product ID#'] ?? '',
+      interior_color: _selections['Interior Color'] ?? '',
+      exterior_color: _selections['Exterior Color'] ?? '',
     });
   };
 
@@ -755,15 +754,13 @@ export const Design = (props: ProductDesignToolProps) => {
     $refs.summaryModal.current?.classList.remove(theme.designSummary.containerHidden);
     // For GTM tracking
     globalThis.dispatchEvent(new CustomEvent('aw-raq-opened'));
-    TagManager.dataLayer({
-      dataLayer: {
-        event: 'design_tool_get_quote',
-        link_text: props.fields?.getAQuoteLink?.value?.text,
-        product_name: props.fields?.product?.name,
-        product_id: _selections['Product ID#'] ?? '',
-        interior_color: _selections['Interior Color'] ?? '',
-        exterior_color: _selections['Exterior Color'] ?? '',
-      },
+    pushToDataLayer({
+      event: 'design_tool_get_quote',
+      link_text: props.fields?.getAQuoteLink?.value?.text,
+      product_name: props.fields?.product?.name,
+      product_id: _selections['Product ID#'] ?? '',
+      interior_color: _selections['Interior Color'] ?? '',
+      exterior_color: _selections['Exterior Color'] ?? '',
     });
   }
 
@@ -773,7 +770,7 @@ export const Design = (props: ProductDesignToolProps) => {
   return (
     <div className={theme.stepDesign}>
       <div className={theme.stepContainer}>
-        <div className={`${theme.stepWrapper} ${isFinalStep() ? 'max-md:pt-[20px]' : ''}`}>
+        <div className={`${theme.stepWrapper} ${isFinalStep() ? 'max-md:pt-5' : ''}`}>
           <div className={theme.stepRow}>
             <div className={theme.imgSlider}>
               <div className={theme.mobileHeader}>
@@ -830,8 +827,8 @@ export const Design = (props: ProductDesignToolProps) => {
                               ' h-[40px] lg:h-[48px] flex flex-col justify-start items-center'
                             }
                           >
-                            <div className="font-medium text-[1rem]">{progressBarItem.title}</div>
-                            <span className="block text-[12px] font-normal leading-none mt-1">
+                            <div className="text-base font-medium">{progressBarItem.title}</div>
+                            <span className="mt-1 block text-[12px] leading-none font-normal">
                               {progressBarItem.title !== 'Summary' &&
                                 (isOptionalStep(progressBarItem.title) ? 'Optional' : 'Required')}
                             </span>
@@ -848,7 +845,7 @@ export const Design = (props: ProductDesignToolProps) => {
                             {/* Show tick - ONLY for required steps */}
                             {!isOptionalStep(progressBarItem.title) &&
                               progressBarItem.title !== 'Summary' && (
-                                <SvgIcon icon={'tick'} className="w-[65%] h-[65%]"></SvgIcon>
+                                <SvgIcon icon={'tick'} className="size-[65%]"></SvgIcon>
                               )}
                           </span>
                         </button>
@@ -858,7 +855,7 @@ export const Design = (props: ProductDesignToolProps) => {
                 )}
               </ul>
               {!isFinalStep() && shouldShowPill && (
-                <div className="relative flex md:hidden items-center justify-center w-full mb-4 mt-[10px]">
+                <div className="relative mt-[10px] mb-4 flex w-full items-center justify-center md:hidden">
                   <PillCTA
                     handlePillCTAClick={handlePillCTAClick}
                     theme={theme}
@@ -872,7 +869,7 @@ export const Design = (props: ProductDesignToolProps) => {
                 </div>
               )}
               {isFinalStep() && !!summaryCtaText && (
-                <div className="relative flex md:hidden items-center justify-center w-full mb-4 mt-2.5">
+                <div className="relative mt-2.5 mb-4 flex w-full items-center justify-center md:hidden">
                   <PillCTA
                     handlePillCTAClick={handleSummaryPillCTAClick}
                     theme={theme}
@@ -1023,8 +1020,8 @@ export const Design = (props: ProductDesignToolProps) => {
                               ' h-[40px] md:h-[60px] flex flex-col justify-start items-center'
                             }
                           >
-                            <div className="font-medium text-[1rem]">{progressBarItem.title}</div>
-                            <span className="block text-[12px] font-normal leading-none mt-1">
+                            <div className="text-base font-medium">{progressBarItem.title}</div>
+                            <span className="mt-1 block text-[12px] leading-none font-normal">
                               {progressBarItem.title !== 'Summary' &&
                                 (isOptionalStep(progressBarItem.title) ? 'Optional' : 'Required')}
                             </span>
@@ -1040,7 +1037,7 @@ export const Design = (props: ProductDesignToolProps) => {
                               {/* Show tick - ONLY for required steps */}
                               {!isOptionalStep(progressBarItem.title) &&
                                 progressBarItem.title !== 'Summary' && (
-                                  <SvgIcon icon={'tick'} className="w-[65%] h-[65%]"></SvgIcon>
+                                  <SvgIcon icon={'tick'} className="size-[65%]"></SvgIcon>
                                 )}
                             </span>
                           </span>
@@ -1051,8 +1048,8 @@ export const Design = (props: ProductDesignToolProps) => {
                 )}
               </ul>
               {!isFinalStep() && shouldShowPill && (
-                <div className="relative hidden md:flex items-center justify-center w-full mb-6 pt-[10px] mt-[15px]">
-                  <div className="absolute w-full h-[2px] bg-[#D8D8D8] top-1/2 -translate-y-1/2 z-0"></div>
+                <div className="relative mt-[15px] mb-6 hidden w-full items-center justify-center pt-[10px] md:flex">
+                  <div className="absolute top-1/2 z-0 h-[2px] w-full -translate-y-1/2 bg-[#D8D8D8]"></div>
                   <div className="relative z-10 px-4">
                     <PillCTA
                       handlePillCTAClick={handlePillCTAClick}
@@ -1068,8 +1065,8 @@ export const Design = (props: ProductDesignToolProps) => {
                 </div>
               )}
               {isFinalStep() && !!summaryCtaText && (
-                <div className="relative hidden md:flex items-center justify-center w-full mb-6 pt-2.5 mt-3.75">
-                  <div className="absolute w-full h-0.5 bg-[#D8D8D8] top-1/2 -translate-y-1/2 z-0"></div>
+                <div className="relative mt-3.75 mb-6 hidden w-full items-center justify-center pt-2.5 md:flex">
+                  <div className="absolute top-1/2 z-0 h-0.5 w-full -translate-y-1/2 bg-[#D8D8D8]"></div>
                   <div className="relative z-10 px-4">
                     <PillCTA
                       handlePillCTAClick={handleSummaryPillCTAClick}

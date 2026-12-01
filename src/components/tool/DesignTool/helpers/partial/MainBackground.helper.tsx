@@ -20,6 +20,7 @@ export const MainBackground = (props: DesignToolDataProps) => {
   return (
     <div className={theme.classes.wrapper}>
       <ImageWrapper
+        imageLayout="fill"
         image={props?.backgroundImage}
         additionalDesktopClasses={theme.classes.image}
       ></ImageWrapper>

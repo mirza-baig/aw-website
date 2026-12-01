@@ -5,10 +5,27 @@ import { pageView } from '@sitecore-content-sdk/events';
 import config from 'sitecore.config';
 
 /**
+ * Runtime API attached by the web personalization CDN script (not in Content SDK types).
+ * Content SDK 2.0 global is scContentSDK; Cloud SDK docs refer to scCloudSDK.
+ */
+type WebPersonalizeRuntime = {
+  triggerExperiences?: () => void;
+};
+
+type ContentSdkGlobal = typeof globalThis & {
+  scContentSDK?: {
+    personalize?: WebPersonalizeRuntime;
+  };
+};
+
+/**
  * This is the CDP page view component.
  *
  * See Sitecore Content SDK documentation for details.
  * https://www.npmjs.com/package/@sitecore-content-sdk/events
+ *
+ * Also reruns web personalizations on SPA navigations via
+ * globalThis.scContentSDK.personalize.triggerExperiences()
  */
 const CdpPageView = (): JSX.Element => {
   const {
@@ -52,6 +69,12 @@ const CdpPageView = (): JSX.Element => {
       pageVariantId,
       language,
     }).catch(e => console.debug(e));
+
+    const personalize = (globalThis as ContentSdkGlobal).scContentSDK?.personalize;
+    const triggerExperiences = personalize?.triggerExperiences;
+    if (typeof triggerExperiences === 'function') {
+      triggerExperiences();
+    }
   }, [mode, route, context.variantId, siteName]);
 
   return <></>;

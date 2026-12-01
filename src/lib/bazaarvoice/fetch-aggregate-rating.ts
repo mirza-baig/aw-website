@@ -1,4 +1,6 @@
-import config from 'aw.config.server';
+import config from 'aw.config';
+import { CacheTags } from 'lib/cache/cache-tags';
+import { cacheLife, cacheTag } from 'next/cache';
 
 export type BazaarvoiceRatingData = {
   ReviewStatistics?: {
@@ -10,11 +12,21 @@ export type BazaarvoiceRatingData = {
 export async function fetchAggregateRating(
   bazaarvoiceProductId: string
 ): Promise<BazaarvoiceRatingData | null> {
+  'use cache';
+  cacheLife('days');
+
   const sanitizedId = bazaarvoiceProductId.replaceAll(/\s/g, '');
   if (!sanitizedId) {
     return null;
   }
 
+  cacheTag(CacheTags.Bazaarvoice);
+  cacheTag(CacheTags.BazaarvoiceProduct(sanitizedId));
+
+  console.log('[CACHE TAGS - fetch-aggregate-rating.ts]', [
+    'bazaarvoice',
+    `bazaarvoice:${sanitizedId}`,
+  ]);
   const apiUrl = `${config.bazaarvoice.apiUrl}${config.bazaarvoice.apiKey}&Filter=ProductId:${sanitizedId}&Include=Products,Comments&Stats=Reviews`;
 
   try {

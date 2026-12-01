@@ -6,6 +6,7 @@ import Button from 'helpers/Button/Button';
 import { cta1ToButtonProps, cta2ToButtonProps } from 'helpers/Button/Utils';
 import ButtonGroup from 'helpers/ButtonGroup/ButtonGroup';
 import Component from 'helpers/Component/Component';
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import Headline from 'helpers/Headline/Headline';
 import ImageWrapper from 'helpers/Media/ImageWrapper';
 import MediaPrimary from 'helpers/Media/MediaPrimary/MediaPrimary';
@@ -20,7 +21,6 @@ import { getBreakpoint, useCurrentScreenType } from 'lib/utils/get-screen-type';
 import { withDatasourceCheck } from 'lib/utils/sitecore-utils/with-datasource-check';
 import useExperienceEditor from 'lib/utils/use-experience-editor';
 import React, { JSX, useEffect, useState } from 'react';
-import TagManager from 'react-gtm-module';
 
 import { ContentBlockWithMediaAndProductTheme } from './helpers/ContentBlockWithMediaAndProduct.theme';
 import ModalPortal from './helpers/ModalPortal';
@@ -30,7 +30,7 @@ function PrevArrow(props: Readonly<{ onClick?: React.MouseEventHandler<HTMLButto
   const { onClick } = props;
   return (
     <button
-      className="absolute -bottom-12 left-[34%] z-10 flex h-ml w-ml translate-x-0 -translate-y-1/2 transform items-center justify-center rounded-full border border-secondary bg-transparent"
+      className="absolute -bottom-12 left-[34%] z-10 flex size-ml translate-x-0 -translate-y-1/2 transform items-center justify-center rounded-full border border-secondary bg-transparent"
       onClick={onClick}
       type="button"
       aria-label="Previous slide"
@@ -44,7 +44,7 @@ function NextArrow(props: Readonly<{ onClick?: React.MouseEventHandler<HTMLButto
   const { onClick } = props;
   return (
     <button
-      className="absolute -bottom-12 right-[34%] z-10 flex h-ml w-ml translate-x-0 -translate-y-1/2 transform items-center justify-center rounded-full border border-secondary bg-transparent"
+      className="absolute right-[34%] -bottom-12 z-10 flex size-ml translate-x-0 -translate-y-1/2 transform items-center justify-center rounded-full border border-secondary bg-transparent"
       onClick={onClick}
       type="button"
       aria-label="Next slide"
@@ -125,13 +125,11 @@ function ContentBlockWithMediaAndProduct_Default(
   useEffect(() => {
     if (selectedProductIndex !== null) {
       const selectedProduct = productSeries[selectedProductIndex];
-      TagManager.dataLayer({
-        dataLayer: {
-          event: 'blog_modal_impression',
-          modalName: `modal-${selectedProductIndex}`,
-          modalTitle: selectedProduct.name, // Using product name as modal title
-          pageType: 'blog',
-        },
+      pushToDataLayer({
+        event: 'blog_modal_impression',
+        modalName: `modal-${selectedProductIndex}`,
+        modalTitle: selectedProduct.name, // Using product name as modal title
+        pageType: 'blog',
       });
     }
   }, [productSeries, selectedProductIndex]);
@@ -155,15 +153,13 @@ function ContentBlockWithMediaAndProduct_Default(
     e.preventDefault();
     e.stopPropagation();
     // tracking event for learn more products in the blog page
-    TagManager.dataLayer({
-      dataLayer: {
-        event: 'blog_learnMore_click',
-        productIndex: index,
-        productName:
-          productSeries?.[index]?.fields?.productFullName?.value ??
-          productSeries?.[index]?.fields?.seriesTitle?.value,
-        pageType: 'blog',
-      },
+    pushToDataLayer({
+      event: 'blog_learnMore_click',
+      productIndex: index,
+      productName:
+        productSeries?.[index]?.fields?.productFullName?.value ??
+        productSeries?.[index]?.fields?.seriesTitle?.value,
+      pageType: 'blog',
     });
     setSelectedProductIndex(index);
     return false;
@@ -246,14 +242,14 @@ function ContentBlockWithMediaAndProduct_Default(
                           classes={themeData.classes.productDescriptionMobile}
                         />
                         <button
-                          className="flex w-full justify-center border-0 p-0 cursor-pointer"
+                          className="flex w-full cursor-pointer justify-center border-0 p-0"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
                             handleClick(e, index);
                           }}
                         >
-                          <span className="flex w-fit items-center whitespace-normal rounded-lg border-4 border-theme-btn-border bg-theme-btn-bg px-m py-[9px] font-sans text-button font-heavy text-theme-btn-text hover:border-theme-btn-border-hover hover:bg-theme-btn-bg-hover hover:text-theme-btn-text-hover">
+                          <span className="flex w-fit items-center rounded-lg border-4 border-theme-btn-border bg-theme-btn-bg px-m py-[9px] font-sans text-button font-heavy whitespace-normal text-theme-btn-text hover:border-theme-btn-border-hover hover:bg-theme-btn-bg-hover hover:text-theme-btn-text-hover">
                             Learn More
                             <SvgIcon icon="arrow" className="ml-xxs" />
                           </span>
@@ -283,7 +279,7 @@ function ContentBlockWithMediaAndProduct_Default(
                     const secondCTA = product?.fields?.designToolLink?.value ?? reqQouteCta;
                     return (
                       <div key={productKey} className="flex flex-col items-center">
-                        <div className="w-full mb-s md:w-[76%] lg:w-[154px]">
+                        <div className="mb-s w-full md:w-[76%] lg:w-[154px]">
                           <ImageWrapper
                             image={product?.fields?.productImage ?? product?.fields?.seriesImage}
                             ratio="square"
@@ -299,7 +295,7 @@ function ContentBlockWithMediaAndProduct_Default(
                           classes={themeData.classes.productDescription}
                         />
                         <button
-                          className="self-center pb-8  border-0 p-0 cursor-pointer"
+                          className="cursor-pointer self-center  border-0 p-0 pb-8"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -319,7 +315,7 @@ function ContentBlockWithMediaAndProduct_Default(
                           >
                             <div className="grid grid-cols-12 pb-10 md:gap-x-s">
                               <div className="col-span-12 md:col-span-3 lg:col-span-3">
-                                <div className="ml-3 md:w-52 md:ml-4">
+                                <div className="ml-3 md:ml-4 md:w-52">
                                   <ImageWrapper
                                     image={
                                       product?.fields?.productImage ?? product?.fields?.seriesImage
@@ -354,7 +350,7 @@ function ContentBlockWithMediaAndProduct_Default(
                                     }
                                     classes={themeData.classes.topCopyContainer}
                                   />
-                                  <div className="mt-4 flex space-y-4 md:space-x-4 md:space-y-0 lg:flex-row lg:space-y-0 lg:space-x-4 ">
+                                  <div className="mt-4 flex space-y-4 md:space-y-0 md:space-x-4 lg:flex-row lg:space-y-0 lg:space-x-4 ">
                                     {descriptionButtonProps && (
                                       <Button
                                         variant={
@@ -440,7 +436,7 @@ function ContentBlockWithMediaAndProduct_Default(
                   >
                     <div className="mt-16 grid grid-cols-12 pb-10  md:gap-x-s">
                       <div className="col-span-12 lg:col-span-5">
-                        <div className="ml-3 mr-3 lg:ml-0">
+                        <div className="mx-3 lg:ml-0">
                           <ImageWrapper
                             image={product?.fields?.productImage ?? product?.fields?.seriesImage}
                             additionalMobileClasses="w-40 mx-auto pb-s"
@@ -450,7 +446,7 @@ function ContentBlockWithMediaAndProduct_Default(
                         </div>
                       </div>
                       <div className="col-span-12 lg:col-span-7">
-                        <div className="mr-3 sm:ml-3 sm:mr-3 lg:mr-0">
+                        <div className="mr-3 sm:mx-3 lg:mr-0">
                           <RichTextWrapper
                             field={{
                               value:

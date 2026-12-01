@@ -21,5 +21,6 @@ export type BuildSitecoreItemCacheTagParams = {
 export function buildSitecoreItemCacheTag(params: BuildSitecoreItemCacheTagParams): string {
   const id = normalizeSitecoreItemIdForCacheTag(params.itemId);
   const locale = sanitizeSitecoreCacheTagSegment(params.locale);
+
   return `${SITECORE_CONTENT_CACHE_TAG_PREFIX}:item:${id}:${locale}`;
 }

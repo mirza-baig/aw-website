@@ -1,10 +1,10 @@
 'use client';
 
+import { pushToDataLayer } from 'helpers/GoogleTagManager/data-layer';
 import { FormsConstants } from 'lib/constants/forms-constants';
 import { resolveAttributeValue } from 'lib/tracking/resolve-attribute-value';
 import { isNullOrWhitespace } from 'lib/utils/string-utils/is-null-or-whitespace';
 import { useCallback, useEffect } from 'react';
-import TagManager from 'react-gtm-module';
 
 type AttributeItem = {
   id: string;
@@ -75,9 +75,7 @@ export default function SendGTMEvent(props: Props) {
         ...attributeParams,
       };
 
-      TagManager.dataLayer({
-        dataLayer: payload,
-      });
+      pushToDataLayer(payload);
 
       console.log(`[GTM] ${source}:`, payload);
     },

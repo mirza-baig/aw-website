@@ -6,6 +6,23 @@
 
 @plugin "@tailwindcss/forms";
 
+/*
+  Resets a <button> so it renders like a plain inline link
+  (drops the UA/forms-plugin button chrome: appearance, border,
+  background, padding). Single source for the former inline
+  `appearance-none border-0 bg-transparent p-0` repeats.
+  Plain CSS in the native `utilities` layer (same priority as a
+  Tailwind @utility) so static analyzers do not flag an unknown at-rule.
+*/
+@layer utilities {
+  .link-button {
+    appearance: none;
+    border-width: 0;
+    background-color: transparent;
+    padding: 0;
+  }
+}
+
 /* Theme variants (block form) */
 @custom-variant aw {
   &:where([data-theme='aw'], [data-theme='aw'] *) {

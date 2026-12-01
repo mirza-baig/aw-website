@@ -1,4 +1,5 @@
 import { SiteInfo } from '@sitecore-content-sdk/nextjs';
+import awClientConfig from 'aw.config';
 import { Environment } from 'lib/environment/environment';
 
 import { isNullOrWhitespace } from '../string-utils/is-null-or-whitespace';
@@ -68,7 +69,8 @@ export function getMediaUrl(
           result = `https://${siteInfo.mediaHostName}${pathAndQuery}`;
         }
       } else {
-        result = pathAndQuery;
+        // Re-hosted pages (MetaLocator) must load media from the app's own origin.
+        result = `${awClientConfig.app.assetPrefix}${pathAndQuery}`;
       }
       break;
     case MediaUrlType.Cdn:

@@ -8,8 +8,6 @@ import { NextRequest } from 'next/server';
 
 import sites from '.sitecore/sites.json';
 
-export const dynamic = 'force-dynamic';
-
 const DISALLOW = 'User-agent: *\nDisallow: /';
 
 export async function GET(req: NextRequest): Promise<Response> {
@@ -21,19 +19,21 @@ export async function GET(req: NextRequest): Promise<Response> {
   try {
     useVercelProductionCheck = await releaseRobotsVercelProductionCheck();
   } catch (error) {
-    console.error('Failed to resolve robots.txt Vercel production check feature flag', error);
+    console.warn('Failed to resolve robots.txt Vercel production check feature flag', error);
   }
 
-  // Get hostname to check for staging.  Since staging is a 'true' production site just with the staging hostname prefix,
+  // Get hostname to check for deploy.  Since staging is a 'true' production site just with the deploy hostname prefix,
   // the traditional VERCEL_ENV check would not correctly identify it as a non-production site.
   const hostName = getHostNameFromRequest(req).toLowerCase();
-  const isStageSite = hostName.startsWith('www.stage.') || hostName.startsWith('preview.stage.');
+  const isDeploySite = hostName.startsWith('www.deploy.') || hostName.startsWith('preview.deploy.');
+  const isMetalocatorSite = hostName.startsWith('aw-metalocator.andersen-corporation.vercel.app');
 
   // Disallow robots in lower environments and preview sites
   const isProductionWww =
     environment.isProduction() &&
     environment.isWww() &&
-    (!useVercelProductionCheck || !isStageSite);
+    (!useVercelProductionCheck || !isDeploySite) &&
+    !isMetalocatorSite;
   if (!isProductionWww) {
     return new Response(DISALLOW, { headers });
   }

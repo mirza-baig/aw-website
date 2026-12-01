@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ComparisonCellStyles, renderComparisonCellValue } from './CategoryRow';
 import { getComparisonObject } from './ComparisonTable.helper';
-import { ComparisonSeriesChartFields } from './ComparisonTable.Types';
+import { ComparisonSeriesChartFields, SeriesTitle } from './ComparisonTable.Types';
 import { Sitecore } from '.sitecore/AndersenWindows.model';
 
 type ComparisonSeriesTableSitecore =
@@ -246,6 +246,296 @@ const computeRowHeights = (
   });
 };
 
+type ChartLayout = {
+  wrapper: string;
+  legendPanel: string;
+  legendHeader: string;
+  legendHeaderHeight: { base: string; withCta: string };
+  eyebrow: string;
+  title: string;
+  description: string;
+  introCta: string;
+  legendCta: string;
+  scroller: string;
+  card: string;
+  cardHeader: string;
+  cardHeaderHeight: { base: string; withCta: string };
+  cardHeaderOffset: number;
+  cardImage: string;
+  cardTitle: string;
+  cell: string;
+  cardCta: string;
+  exploreAll: string;
+  exploreAllIcon: string;
+  scrollAmount: number;
+  cellStyles: ComparisonCellStyles;
+};
+
+const SWATCH_CLASSES =
+  'mx-xxxs h-6.25 w-6.25 overflow-hidden rounded-full border border-black/50 [&_img]:h-full! [&_img]:w-full! [&_img]:object-cover';
+
+const LAYOUT: Record<'mobile' | 'desktop', ChartLayout> = {
+  mobile: {
+    wrapper: 'gap-1 p-2.5',
+    legendPanel: 'min-w-32.5 max-w-32.5 px-2 pt-3.25 pb-15',
+    legendHeader: 'gap-1 pb-2',
+    legendHeaderHeight: { base: 'min-h-[130px]', withCta: 'min-h-[176px]' },
+    eyebrow: 'text-[12px] leading-tight',
+    title: 'text-[20px] leading-tight',
+    description: 'text-[12px]',
+    introCta:
+      'mt-1 w-full! justify-center whitespace-normal px-2! py-1! border-2! text-[10px]! leading-tight!',
+    legendCta: 'text-[10px]',
+    scroller: 'gap-2 px-2',
+    card: 'min-w-[160px] w-[160px] px-2 py-3',
+    cardHeader: 'gap-1 pb-2',
+    cardHeaderHeight: { base: 'h-[130px]', withCta: 'h-[176px]' },
+    cardHeaderOffset: 0,
+    cardImage: 'h-[92px]',
+    cardTitle: 'text-[16px]',
+    cell: 'text-[12px]',
+    cardCta: 'mt-1',
+    exploreAll: 'min-w-[145px] w-[145px]',
+    exploreAllIcon: 'h-6 w-6',
+    scrollAmount: 168,
+    cellStyles: {
+      textClasses: 'text-[12px]! [&_p]:text-[12px]!',
+      linkClasses: 'font-serif! text-primary text-[10px]',
+      priceClasses:
+        'font-sans! font-bold text-[#B3B3B3] text-[16px] tracking-[0.5px] no-underline! [&_*]:no-underline!',
+      priceLevelClasses: 'font-bold text-black',
+      boldPriceRange: true,
+      swatchClasses: SWATCH_CLASSES,
+    },
+  },
+  desktop: {
+    wrapper: 'gap-5 py-3.75',
+    legendPanel: 'min-w-50 max-w-77.5 px-10 pt-[4px] pb-23.25',
+    legendHeader: 'gap-1.5 pt-4 pb-3',
+    legendHeaderHeight: { base: 'min-h-[192px]', withCta: 'min-h-[248px]' },
+    eyebrow: 'text-[18px]',
+    title: 'text-[36px] leading-tight',
+    description: 'text-[16px]',
+    introCta: 'mt-2 w-full! justify-center',
+    legendCta: 'text-[14px]',
+    scroller: 'gap-3 px-6',
+    card: 'min-w-[280px] w-[280px] px-2.5 py-5',
+    cardHeader: 'gap-1.5 pb-3',
+    cardHeaderHeight: { base: 'h-[175px]', withCta: 'h-[231px]' },
+    cardHeaderOffset: 17,
+    cardImage: 'h-[140px]',
+    cardTitle: 'text-[18px]',
+    cell: 'text-[14px]',
+    cardCta: 'mt-3',
+    exploreAll: 'min-w-[163px] w-[163px]',
+    exploreAllIcon: 'h-9 w-9',
+    scrollAmount: 292,
+    cellStyles: {
+      textClasses: 'text-[14px]! [&_p]:text-[14px]!',
+      linkClasses: 'font-serif! text-primary text-[14px]',
+      priceClasses:
+        'font-sans! font-bold text-[#B3B3B3] text-[18px] tracking-[0.5px] no-underline! [&_*]:no-underline!',
+      priceLevelClasses: 'font-bold text-black',
+      boldPriceRange: true,
+      swatchClasses: SWATCH_CLASSES,
+    },
+  },
+};
+
+type ChartFields = NonNullable<ComparisonSeriesChartProps['fields']>;
+type SiteInfo = ReturnType<typeof useWebsiteContext>['siteInfo'];
+
+const ChartIntro = ({ fields, layout }: { fields: ChartFields; layout: ChartLayout }) => {
+  const { chartEyebrow, chartTitle, chartDescription, chartCtaLink } = fields;
+  return (
+    <>
+      {chartEyebrow?.value && (
+        <Text
+          tag="h4"
+          field={chartEyebrow}
+          className={`font-serif! font-bold uppercase tracking-[0.9px] text-[#F26924] ${layout.eyebrow}`}
+        />
+      )}
+      {chartTitle?.value && (
+        <Text
+          tag="h2"
+          field={chartTitle}
+          className={`font-sans! font-bold line-clamp-3 ${layout.title}`}
+        />
+      )}
+      {chartDescription?.value && (
+        <Text
+          tag="p"
+          field={chartDescription}
+          className={`text-[#555] font-serif! leading-snug ${layout.description}`}
+        />
+      )}
+      {chartCtaLink?.value?.href && (
+        <Button
+          field={chartCtaLink}
+          variant={fields.chartCtaStyle}
+          icon={fields.chartCtaIcon}
+          classes={layout.introCta}
+        />
+      )}
+    </>
+  );
+};
+
+const LegendRowLabel = ({ row, layout }: { row: LegendRow; layout: ChartLayout }) => (
+  <>
+    <span className={row.kind === 'section' ? 'font-bold uppercase tracking-wide' : ''}>
+      {row.label}
+    </span>
+    {row.cta?.href && (
+      <LinkWrapper
+        field={row.cta}
+        ariaLabel={{ value: row.label ?? '' }}
+        className={`mt-0.5 inline-block font-serif! font-demi text-[#F26924] underline underline-offset-2 hover:no-underline ${layout.legendCta}`}
+      />
+    )}
+  </>
+);
+
+const ScrollButton = ({
+  direction,
+  onClick,
+}: {
+  direction: 'left' | 'right';
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`absolute ${direction === 'left' ? 'left-0' : 'right-0'} top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-md border border-[#E0E0E0] text-[#000000] hover:bg-[#000000] hover:text-white transition-colors duration-200`}
+    aria-label={`Scroll ${direction}`}
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points={direction === 'left' ? '15 18 9 12 15 6' : '9 6 15 12 9 18'} />
+    </svg>
+  </button>
+);
+
+const parseDimension = (value: unknown, fallback = 100): number => {
+  let parsed: number;
+  if (typeof value === 'number') {
+    parsed = value;
+  } else if (typeof value === 'string') {
+    parsed = Number.parseInt(value, 10);
+  } else {
+    parsed = Number.NaN;
+  }
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+type SeriesCardProps = {
+  title: SeriesTitle | undefined;
+  seriesIdx: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  comparisonObject: any;
+  legendRows: LegendRow[];
+  rowHeights: number[];
+  layout: ChartLayout;
+  cardHeaderStyle: { height: number } | undefined;
+  cardHeaderHeight: string;
+  showDestinationCta: boolean;
+  siteInfo: SiteInfo;
+};
+
+const SeriesCard = ({
+  title,
+  seriesIdx,
+  comparisonObject,
+  legendRows,
+  rowHeights,
+  layout,
+  cardHeaderStyle,
+  cardHeaderHeight,
+  showDestinationCta,
+  siteInfo,
+}: SeriesCardProps) => {
+  const image = title?.image;
+  return (
+    <div
+      className={`flex flex-col items-start rounded bg-white border border-[#EAEAEA] shadow-[0px_4px_12px_rgba(0,0,0,0.04)] ${layout.card}`}
+    >
+      <div
+        style={cardHeaderStyle}
+        className={`flex w-full shrink-0 flex-col justify-start ${layout.cardHeader} ${cardHeaderStyle ? '' : cardHeaderHeight}`}
+      >
+        <div className={`flex ${layout.cardImage} w-full items-center justify-center`}>
+          {image?.src && (
+            <Image
+              src={getMediaUrl(image.src, MediaUrlType.Cdn, siteInfo!, environment)}
+              width={parseDimension(image.width)}
+              height={parseDimension(image.height)}
+              alt={(image.alt as string | undefined) || title?.title || ''}
+              unoptimized={isSvgUrl(image.src)}
+              className="h-full w-auto object-contain"
+            />
+          )}
+        </div>
+        <div className={`text-center font-sans! font-bold ${layout.cardTitle}`}>
+          <span className="line-clamp-2">{title?.title}</span>
+        </div>
+      </div>
+
+      {legendRows.map((row, rowIdx) => (
+        <div
+          key={row.key}
+          style={{ height: rowHeights[rowIdx] }}
+          className={`flex w-full shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden border-b border-[#CCC] font-serif! py-3 text-center ${layout.cell}`}
+        >
+          {row.kind === 'row' &&
+            renderComparisonCellValue(
+              comparisonObject[row.fieldName]?.[seriesIdx],
+              layout.cellStyles
+            )}
+        </div>
+      ))}
+
+      {showDestinationCta && title?.url?.value?.href && (
+        <div className={`flex w-full items-stretch justify-center ${layout.cardCta}`}>
+          <LinkWrapper
+            field={title.url}
+            ariaLabel={{ value: title.title ?? '' }}
+            className="flex w-full items-center justify-center gap-1 whitespace-normal rounded-lg border-4 border-theme-btn-border bg-theme-btn-bg px-m py-[9px] text-center font-sans text-button font-heavy text-theme-btn-text no-underline hover:border-theme-btn-border-hover hover:bg-theme-btn-bg-hover hover:text-theme-btn-text-hover"
+          >
+            <SvgIcon icon="arrow" className="ml-xxxs" />
+          </LinkWrapper>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const ExploreAllCard = ({ field, layout }: { field: LinkField; layout: ChartLayout }) => (
+  <div
+    className={`flex shrink-0 items-stretch justify-center rounded border border-[#EAEAEA] bg-white text-center shadow-[0px_4px_12px_rgba(0,0,0,0.04)] ${layout.exploreAll}`}
+  >
+    <LinkWrapper
+      field={field}
+      ariaLabel={{ value: 'Explore all series' }}
+      className="flex flex-col items-center justify-center gap-2 px-2 font-serif! text-[#666] line-clamp-2 text-[14px]"
+    >
+      <span
+        className={`inline-flex items-center justify-center rounded-full border border-[#E0E0E0] ${layout.exploreAllIcon}`}
+      >
+        <SvgIcon icon="arrow-right" size="sm" />
+      </span>{' '}
+    </LinkWrapper>
+  </div>
+);
+
 /**
  * Redesigned series compare chart: left legend column + one bordered card per
  * series, matching the ProductCompareChart visual pattern (independent
@@ -260,8 +550,6 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
   const scrollableSectionRef = useRef<HTMLDivElement>(null);
   const { siteInfo } = useWebsiteContext();
 
-  // The legend's intro copy wraps freely, so its height is measured and applied to
-  // every card's image/title header to keep the rows below aligned.
   const legendHeaderRef = useRef<HTMLDivElement>(null);
   const [legendHeaderHeight, setLegendHeaderHeight] = useState<number>();
   useEffect(() => {
@@ -294,103 +582,29 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
     isMobile
   );
 
-  const chartIntroCta = props.fields?.chartCtaLink;
-  const chartIntroCtaStyle = props.fields?.chartCtaStyle;
-  const chartIntroCtaIcon = props.fields?.chartCtaIcon;
-  const hasIntroCta = !!chartIntroCta?.value?.href;
-
-  const pickHeaderHeight = (base: string, withCta: string): string =>
-    hasIntroCta ? withCta : base;
-  const introLegendHeaderHeight = isMobile
-    ? pickHeaderHeight('min-h-[130px]', 'min-h-[176px]')
-    : pickHeaderHeight('min-h-[192px]', 'min-h-[248px]');
-  const introCardHeaderHeight = isMobile
-    ? pickHeaderHeight('h-[130px]', 'h-[176px]')
-    : pickHeaderHeight('h-[175px]', 'h-[231px]');
-  // Cards start 17px lower than the legend on desktop (py-5 + 1px border vs pt-[4px]).
-  const cardHeaderOffset = isMobile ? 0 : 17;
+  const layout = LAYOUT[isMobile ? 'mobile' : 'desktop'];
+  const ctaVariant = props.fields.chartCtaLink?.value?.href ? 'withCta' : 'base';
   const cardHeaderStyle = legendHeaderHeight
-    ? { height: legendHeaderHeight - cardHeaderOffset }
+    ? { height: legendHeaderHeight - layout.cardHeaderOffset }
     : undefined;
 
-  const cellStyles: ComparisonCellStyles = {
-    textClasses: isMobile ? 'text-[12px]! [&_p]:text-[12px]!' : 'text-[14px]! [&_p]:text-[14px]!',
-    linkClasses: `font-serif! text-primary ${isMobile ? 'text-[10px]' : 'text-[14px]'}`,
-    priceClasses: `font-sans! font-normal text-gray ${isMobile ? 'text-[16px]' : 'text-[18px]'}`,
-    priceLevelClasses: 'font-bold text-black',
-    boldPriceRange: true,
-  };
-
-  const introCtaClasses = isMobile
-    ? 'mt-1 w-full! justify-center whitespace-normal px-2! py-1! border-2! text-[10px]! leading-tight!'
-    : 'mt-2 w-full! justify-center';
-
-  // Card width + gap, used so the scroll buttons advance by exactly one card.
-  const SCROLL_AMOUNT = isMobile ? 168 : 292;
-  const handleScrollLeft = () => {
-    scrollableSectionRef.current?.scrollBy({ left: -SCROLL_AMOUNT, behavior: 'smooth' });
-  };
-  const handleScrollRight = () => {
-    scrollableSectionRef.current?.scrollBy({ left: SCROLL_AMOUNT, behavior: 'smooth' });
-  };
+  const scrollBy = (left: number) =>
+    scrollableSectionRef.current?.scrollBy({ left, behavior: 'smooth' });
 
   return (
     <>
       <div className="col-span-12">
         <div className="relative">
-          <div className={`flex ${isMobile ? 'gap-1 p-[10px]' : 'gap-5 py-[15px]'}`}>
+          <div className={`flex ${layout.wrapper}`}>
             {/* ── Left legend panel ── */}
             <div
-              className={`shrink-0 bg-white shadow-[10px_0_14px_-20px_rgb(0,0,0)] ${
-                isMobile
-                  ? 'min-w-[130px] max-w-[130px] px-2 pt-[13px] pb-[60px]'
-                  : 'min-w-[200px] max-w-[310px] px-10 pt-[4px] pb-[93px]'
-              }`}
+              className={`shrink-0 bg-white shadow-[10px_0_14px_-20px_rgb(0,0,0)] ${layout.legendPanel}`}
             >
               <div
                 ref={legendHeaderRef}
-                className={`flex w-full shrink-0 flex-col justify-start ${isMobile ? 'gap-1 pb-2' : 'gap-1.5 pt-4 pb-3'} ${introLegendHeaderHeight}`}
+                className={`flex w-full shrink-0 flex-col justify-start ${layout.legendHeader} ${layout.legendHeaderHeight[ctaVariant]}`}
               >
-                {(() => {
-                  const chartEyebrow = props.fields?.chartEyebrow;
-                  const chartTitle = props.fields?.chartTitle;
-                  const chartDescription = props.fields?.chartDescription;
-                  return (
-                    <>
-                      {chartEyebrow?.value && (
-                        <Text
-                          tag="h4"
-                          field={chartEyebrow}
-                          className={`font-serif! font-bold uppercase tracking-[0.9px] text-[#F26924] ${isMobile ? 'text-[12px] leading-tight' : 'text-[18px]'}`}
-                        />
-                      )}
-                      {chartTitle?.value && (
-                        <Text
-                          tag="h2"
-                          field={chartTitle}
-                          className={`font-sans! font-bold line-clamp-3 ${
-                            isMobile ? 'text-[20px] leading-tight' : 'text-[36px] leading-tight'
-                          }`}
-                        />
-                      )}
-                      {chartDescription?.value && (
-                        <Text
-                          tag="p"
-                          field={chartDescription}
-                          className={`text-[#555] font-serif! leading-snug ${isMobile ? 'text-[12px]' : 'text-[16px]'}`}
-                        />
-                      )}
-                      {hasIntroCta && (
-                        <Button
-                          field={chartIntroCta}
-                          variant={chartIntroCtaStyle}
-                          icon={chartIntroCtaIcon}
-                          classes={introCtaClasses}
-                        />
-                      )}
-                    </>
-                  );
-                })()}
+                <ChartIntro fields={props.fields} layout={layout} />
               </div>
 
               {legendRows.map((row, rowIdx) => (
@@ -399,18 +613,7 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
                   style={{ height: rowHeights[rowIdx] }}
                   className="flex flex-col justify-center overflow-hidden border-b border-[#CCC] font-serif! py-3 text-[14px]"
                 >
-                  <span
-                    className={row.kind === 'section' ? 'font-bold uppercase tracking-wide' : ''}
-                  >
-                    {row.label}
-                  </span>
-                  {row.cta?.href && (
-                    <LinkWrapper
-                      field={row.cta}
-                      ariaLabel={{ value: row.label ?? '' }}
-                      className={`mt-0.5 inline-block font-serif! font-demi text-[#F26924] underline underline-offset-2 hover:no-underline ${isMobile ? 'text-[10px]' : 'text-[14px]'}`}
-                    />
-                  )}
+                  <LegendRowLabel row={row} layout={layout} />
                 </div>
               ))}
             </div>
@@ -418,144 +621,35 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
             {/* ── Series cards ── */}
             <div className="relative flex-1 min-w-0">
               {!isMobile && (
-                <button
-                  type="button"
-                  onClick={handleScrollLeft}
-                  className="absolute left-0 top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-md border border-[#E0E0E0] text-[#000000] hover:bg-[#000000] hover:text-white transition-colors duration-200"
-                  aria-label="Scroll left"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
-              )}
-
-              {!isMobile && (
-                <button
-                  type="button"
-                  onClick={handleScrollRight}
-                  className="absolute right-0 top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-md border border-[#E0E0E0] text-[#000000] hover:bg-[#000000] hover:text-white transition-colors duration-200"
-                  aria-label="Scroll right"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="9 6 15 12 9 18" />
-                  </svg>
-                </button>
+                <>
+                  <ScrollButton direction="left" onClick={() => scrollBy(-layout.scrollAmount)} />
+                  <ScrollButton direction="right" onClick={() => scrollBy(layout.scrollAmount)} />
+                </>
               )}
 
               <div
                 ref={scrollableSectionRef}
-                // `relative` keeps absolutely positioned children (e.g. LinkWrapper's sr-only
-                // "Opens in a new tab" span) inside the scroller so they can't widen the page.
-                className={`relative flex overflow-x-auto overflow-y-hidden scroll-smooth ${isMobile ? 'gap-2 px-2' : 'gap-3 px-6'}`}
+                className={`relative flex overflow-x-auto overflow-y-hidden scroll-smooth ${layout.scroller}`}
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               >
-                {seriesToCompare.map((series: Item, seriesIdx: number) => {
-                  const title = comparisonObject.seriesTitles?.[seriesIdx];
-                  const image = title?.image;
-
-                  return (
-                    <div
-                      key={series.id ?? seriesIdx}
-                      className={`flex flex-col items-start rounded bg-white border border-[#EAEAEA] shadow-[0px_4px_12px_rgba(0,0,0,0.04)] ${
-                        isMobile
-                          ? 'min-w-[160px] w-[160px] px-2 py-3'
-                          : 'min-w-[280px] w-[280px] px-2.5 py-5'
-                      }`}
-                    >
-                      <div
-                        style={cardHeaderStyle}
-                        className={`flex w-full shrink-0 flex-col justify-start ${isMobile ? 'gap-1 pb-2' : 'gap-1.5 pb-3'} ${cardHeaderStyle ? '' : introCardHeaderHeight}`}
-                      >
-                        <div
-                          className={`flex ${isMobile ? 'h-[92px]' : 'h-[140px]'} w-full items-center justify-center`}
-                        >
-                          {image?.src && (
-                            <Image
-                              src={getMediaUrl(image.src, MediaUrlType.Cdn, siteInfo!, environment)}
-                              width={image.width ? Number.parseInt(String(image.width), 10) : 100}
-                              height={
-                                image.height ? Number.parseInt(String(image.height), 10) : 100
-                              }
-                              alt={(image.alt as string | undefined) || title?.title || ''}
-                              unoptimized={isSvgUrl(image.src)}
-                              className="h-full w-auto object-contain"
-                            />
-                          )}
-                        </div>
-                        <div
-                          className={`text-center font-sans! font-bold ${isMobile ? 'text-[16px]' : 'text-[18px]'}`}
-                        >
-                          <span className="line-clamp-2">{title?.title}</span>
-                        </div>
-                      </div>
-
-                      {legendRows.map((row, rowIdx) => (
-                        <div
-                          key={row.key}
-                          style={{ height: rowHeights[rowIdx] }}
-                          className={`flex w-full shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden border-b border-[#CCC] font-serif! py-3 text-center ${isMobile ? 'text-[12px]' : 'text-[14px]'}`}
-                        >
-                          {row.kind === 'row' &&
-                            renderComparisonCellValue(
-                              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                              (comparisonObject as any)[row.fieldName]?.[seriesIdx],
-                              cellStyles
-                            )}
-                        </div>
-                      ))}
-
-                      {props.fields?.seriesDestinationCta?.value && title?.url?.value?.href && (
-                        <div
-                          className={`flex w-full items-stretch justify-center ${isMobile ? 'mt-1' : 'mt-3'}`}
-                        >
-                          <LinkWrapper
-                            field={title.url}
-                            ariaLabel={{ value: title.title ?? '' }}
-                            className="flex w-full items-center justify-center gap-1 whitespace-normal rounded-lg border-4 border-theme-btn-border bg-theme-btn-bg px-m py-[9px] text-center font-sans text-button font-heavy text-theme-btn-text no-underline hover:border-theme-btn-border-hover hover:bg-theme-btn-bg-hover hover:text-theme-btn-text-hover"
-                          >
-                            <SvgIcon icon="arrow" className="ml-xxxs" />
-                          </LinkWrapper>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {seriesToCompare.map((series: Item, seriesIdx: number) => (
+                  <SeriesCard
+                    key={series.id ?? seriesIdx}
+                    title={comparisonObject.seriesTitles?.[seriesIdx]}
+                    seriesIdx={seriesIdx}
+                    comparisonObject={comparisonObject}
+                    legendRows={legendRows}
+                    rowHeights={rowHeights}
+                    layout={layout}
+                    cardHeaderStyle={cardHeaderStyle}
+                    cardHeaderHeight={layout.cardHeaderHeight[ctaVariant]}
+                    showDestinationCta={!!props.fields?.seriesDestinationCta?.value}
+                    siteInfo={siteInfo}
+                  />
+                ))}
                 {/* ── Final column CTA ── */}
-                {props.fields?.exploreAllSeries?.value?.href && (
-                  <div
-                    className={`flex shrink-0 items-stretch justify-center rounded border border-[#EAEAEA] bg-white text-center shadow-[0px_4px_12px_rgba(0,0,0,0.04)] ${isMobile ? 'min-w-[145px] w-[145px]' : 'min-w-[163px] w-[163px]'}`}
-                  >
-                    <LinkWrapper
-                      field={props.fields.exploreAllSeries}
-                      ariaLabel={{ value: 'Explore all series' }}
-                      className="flex flex-col items-center justify-center gap-2 px-2 font-serif! text-[#666] line-clamp-2 text-[14px]"
-                    >
-                      <span
-                        className={`inline-flex items-center justify-center rounded-full border border-[#E0E0E0] ${isMobile ? 'h-6 w-6' : 'h-9 w-9'}`}
-                      >
-                        <SvgIcon icon="arrow-right" size="sm" />
-                      </span>{' '}
-                    </LinkWrapper>
-                  </div>
+                {props.fields.exploreAllSeries?.value?.href && (
+                  <ExploreAllCard field={props.fields.exploreAllSeries} layout={layout} />
                 )}
               </div>
             </div>

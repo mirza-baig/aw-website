@@ -23,6 +23,9 @@ export const Debug = {
   onlinescheduling: debug(`${defaultNamespace}:onlinescheduling`),
   draftModeWorkaround: debug(`${defaultNamespace}:draft-mode-workaround`),
   cdpIdentity: debug(`${defaultNamespace}:cdp-identity`),
+  proxy: {
+    featureFlags: debug(`${defaultNamespace}:proxy:feature-flags`),
+  },
   api: {
     coveo: {
       accessToken: debug(`${defaultNamespace}:api:coveo:access-token`),
@@ -45,6 +48,8 @@ export const Debug = {
       renoworksGetProductOptions: debug(
         `${defaultNamespace}:api:design-tool:renoworks-get-product-options`
       ),
+      share: debug(`${defaultNamespace}:api:design-tool:share`),
+      shortenUrl: debug(`${defaultNamespace}:api:design-tool:shorten-url`),
     },
     genericFormBuilder: {
       submitActions: {

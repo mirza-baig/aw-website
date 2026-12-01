@@ -1,7 +1,7 @@
 'use client';
 
 import { Text } from '@sitecore-content-sdk/nextjs';
-import config from 'aw.config.client';
+import config from 'aw.config';
 import classNames from 'classnames';
 import Card from 'helpers/Card/Card';
 import { StandaloneSearchBox } from 'helpers/Coveo/StandaloneSearchBox/StandaloneSearchBox';
@@ -13,8 +13,8 @@ import SvgIcon from 'helpers/SvgIcon/SvgIcon';
 import { currentAccessToken } from 'lib/coveo/access-token';
 import { useCurrentScreenType } from 'lib/utils/get-screen-type';
 import { getEnum } from 'lib/utils/sitecore-utils/get-enum';
+import { useFavoriteDesigns } from 'lib/website/favorite-designs/use-favorite-designs';
 import { useFavoriteProducts } from 'lib/website/favorite-products/use-favorite-products';
-import { useRouter } from 'next/compat/router';
 import { JSX, Suspense, useEffect, useRef, useState } from 'react';
 
 import GenericCardNav, { ImageRatio } from '../GenericCardNav';
@@ -98,7 +98,7 @@ const NavLinkIcon = ({
 /** Renders a single desktop nav link (bold or normal style). */
 const DesktopMenuLink = ({ menu }: { menu: AWHeaderProps }): JSX.Element | null => {
   if (menu.templateName === 'AW_Separator') {
-    return <hr className="max-w-[62px] border-t border-gray my-[0.5rem]" />;
+    return <hr className="my-2 max-w-[62px] border-t border-gray" />;
   }
 
   const isGenericCard = menu.templateName === 'AW_GenericCard';
@@ -121,7 +121,7 @@ const DesktopMenuLink = ({ menu }: { menu: AWHeaderProps }): JSX.Element | null 
       'flex-row items-start': isBlank,
       'items-center': isSeeAll,
       'flex-row-reverse': !isBlank && !isSeeAll && !isBold,
-      'see-all underline font-bold text-black': isSeeAll,
+      'see-all font-bold text-black underline': isSeeAll,
     }
   );
 
@@ -135,12 +135,12 @@ const DesktopMenuLink = ({ menu }: { menu: AWHeaderProps }): JSX.Element | null 
         field={{ value: linkToUse.value.text }}
         classes="inline-flex hover:underline font-heavy text-black  items-center"
       />
-      {isBlank && <SvgIcon icon="new-tab-black" className="ml-xxs mt-xxxs inline-flex" />}
+      {isBlank && <SvgIcon icon="new-tab-black" className="mt-xxxs ml-xxs inline-flex" />}
     </LinkWrapper>
   ) : (
     <LinkWrapper ctaSection="header" field={linkToUse} className={`${linkClass}  items-center`}>
       <NavLinkIcon navItem={menu} additionalDesktopClasses="w-[25px] h-[25px] mr-[0.5rem]" />
-      {isBlank && <SvgIcon icon="new-tab-black" className="ml-xxs mt-xxxs inline-flex" />}
+      {isBlank && <SvgIcon icon="new-tab-black" className="mt-xxxs ml-xxs inline-flex" />}
     </LinkWrapper>
   );
 };
@@ -189,7 +189,7 @@ const MenuContent = ({
       return (
         <div
           className={classNames(
-            'flex flex-wrap gap-[20px] w-full max-w-[500px]',
+            'flex w-full max-w-125 flex-wrap gap-5',
             isTwoCards && 'items-stretch'
           )}
         >
@@ -232,8 +232,8 @@ const MenuContent = ({
         <Text
           tag="h3"
           field={hasText ? { value: linkToUse.value.text } : { value: '' }}
-          className={`text-[1rem] font-bold mb-[0.5rem] flex items-center gap-2.5 ${
-            !hasText ? 'opacity-0 pointer-events-none' : ''
+          className={`mb-2 flex items-center gap-2.5 text-base font-bold ${
+            hasText ? '' : 'pointer-events-none opacity-0'
           }`}
         />
         <div className="flex gap-5">
@@ -241,7 +241,7 @@ const MenuContent = ({
             col.length > 0 ? (
               <ul
                 key={`col-${col[0]?.id ?? col[0]?.fields?.navItemLink?.value?.href ?? col[0]?.fields?.cta1Link?.value?.href ?? i}`}
-                className="list-none p-0 m-0 min-w-max"
+                className="m-0 min-w-max list-none p-0"
               >
                 {col.map((childMenu: AWHeaderProps, j: number) => (
                   <li
@@ -292,7 +292,7 @@ const MegaMenuColumn = ({ col }: { col: AWHeaderProps[] }): JSX.Element | null =
     return null;
   }
   return (
-    <div className="megamenu-section flex-1 flex flex-col">
+    <div className="megamenu-section flex flex-1 flex-col">
       {col.map((menu, i) => {
         if (!isDesktopVisible(menu)) {
           return null;
@@ -310,11 +310,11 @@ const MegaMenuColumn = ({ col }: { col: AWHeaderProps[] }): JSX.Element | null =
               menu.fields?.cta1Link?.value?.href ??
               i
             }
-            className={classNames('text-s break-inside-avoid w-full', isLinks ? 'links' : 'cta')}
+            className={classNames('w-full break-inside-avoid text-s', isLinks ? 'links' : 'cta')}
           >
             <div
               className={classNames(
-                isCard ? 'w-[500px]' : isLinks && 'category',
+                isCard ? 'w-125' : isLinks && 'category',
                 !isLinks && 'cta-box'
               )}
             >
@@ -354,9 +354,9 @@ const MegaMenuGroup = ({
       data-nav-group-title={mainGroup.fields?.navGroupTitle?.value}
       aria-hidden={!isGroupActive}
     >
-      <div ref={wrapperRef} className="megamenu-content flex w-full gap-[20px] px-l">
+      <div ref={wrapperRef} className="megamenu-content flex w-full gap-5 px-l">
         {linkCols.length > 0 && (
-          <div className="flex flex-1 gap-[20px]">
+          <div className="flex flex-1 gap-5">
             {linkCols.map((col, i) => (
               <MegaMenuColumn
                 key={`link-col-${col[0]?.id ?? col[0]?.fields?.navItemLink?.value?.href ?? col[0]?.fields?.cta1Link?.value?.href ?? i}`}
@@ -366,7 +366,7 @@ const MegaMenuGroup = ({
           </div>
         )}
         {cardCols.length > 0 && (
-          <div className="flex gap-[20px] pl-[10px]">
+          <div className="flex gap-5 pl-[10px]">
             {cardCols.map((col, i) => (
               <MegaMenuColumn
                 key={`card-col-${col[0]?.id ?? col[0]?.fields?.navItemLink?.value?.href ?? col[0]?.fields?.cta1Link?.value?.href ?? i}`}
@@ -393,11 +393,23 @@ export function AWHeaderClient(props: AWHeaderProps): JSX.Element {
   const [listWidth, setlistWidth] = useState('');
   const [listOverlayWidth, setlistOverlayWidth] = useState('');
   const { screenType } = useCurrentScreenType();
-  const router = useRouter();
 
   const [totalFavoritesCount, setTotalFavoritesCount] = useState(0);
+  const { favoriteDesignsCount } = useFavoriteDesigns();
   const { favoriteProductsCount } = useFavoriteProducts();
   const [coveoAccessToken, setCoveoAccessToken] = useState<string>();
+
+  useEffect(() => {
+    // Cleanup on unmount
+    // Otherwise, the modals may remain open or
+    // the search box may stay visible after the component unmounts.
+    return () => {
+      setShowModal(false);
+      setCurrentMenuTitle('');
+      setShowSearchBox(false);
+    };
+  }, []);
+
   useEffect(() => {
     (async () => {
       setCoveoAccessToken(await currentAccessToken(organizationId));
@@ -405,32 +417,14 @@ export function AWHeaderClient(props: AWHeaderProps): JSX.Element {
   }, []);
 
   useEffect(() => {
-    const handleRouteChange = () => {
-      setShowModal(false);
-      setCurrentMenuTitle('');
-      setShowSearchBox(false);
-    };
     const handleLocalStorageChange = () => {
-      const favoriteDesigns = JSON.parse(localStorage.getItem('aw_favoritedesigns') ?? '[]');
-      setTotalFavoritesCount(
-        favoriteProductsCount === 0 && favoriteDesigns.length === 0
-          ? 0
-          : favoriteProductsCount + favoriteDesigns.length
-      );
+      setTotalFavoritesCount(favoriteProductsCount + favoriteDesignsCount);
     };
-
-    const favoriteDesignsCount = JSON.parse(
-      localStorage.getItem('aw_favoritedesigns') ?? '[]'
-    ).length;
-    setTotalFavoritesCount(favoriteProductsCount + favoriteDesignsCount);
 
     globalThis.addEventListener('storage', handleLocalStorageChange);
-    router?.events.on('routeChangeComplete', handleRouteChange);
-    return () => {
-      globalThis.removeEventListener('storage', handleLocalStorageChange);
-      router?.events.off('routeChangeComplete', handleRouteChange);
-    };
-  }, [favoriteProductsCount, router]);
+    handleLocalStorageChange();
+    return () => globalThis.removeEventListener('storage', handleLocalStorageChange);
+  }, [favoriteProductsCount, favoriteDesignsCount]);
 
   const favoriteProductsCountText = `(${totalFavoritesCount})`;
 
@@ -519,13 +513,13 @@ export function AWHeaderClient(props: AWHeaderProps): JSX.Element {
 
     //--Force layout recalculation so megamenu opens fully without scroll
     setTimeout(() => {
-      window.dispatchEvent(new Event('scroll'));
+      globalThis.dispatchEvent(new Event('scroll'));
     }, 0);
   };
   return (
     <>
       {showSearchBox && (
-        <div className="fixed left-0 top-0 z-20 block h-full w-full bg-black opacity-60" />
+        <div className="fixed top-0 left-0 z-20 block size-full bg-black opacity-60" />
       )}
       {showModal && <div className="fixed inset-0 z-40 bg-black opacity-40" />}
 
@@ -614,7 +608,7 @@ export function AWHeaderClient(props: AWHeaderProps): JSX.Element {
           {showModal && (
             <div
               style={{ width: listOverlayWidth }}
-              className="min-w-6/12 absolute left-0 top-0 z-40 h-full bg-black opacity-0"
+              className="absolute top-0 left-0 z-40 h-full min-w-6/12 bg-black opacity-0"
             />
           )}
 
@@ -757,7 +751,7 @@ export function AWHeaderClient(props: AWHeaderProps): JSX.Element {
                 <button
                   type="button"
                   className={classNames(
-                    'z-9999 mr-0 flex h-l w-l cursor-pointer items-center justify-center rounded-[50%] transition-[fill] duration-200 ease-[cubic-bezier(0,0,0.58,1)]',
+                    'z-9999 mr-0 flex size-l cursor-pointer items-center justify-center rounded-[50%] transition-[fill] duration-200 ease-[cubic-bezier(0,0,0.58,1)]',
                     showSearchBox ? 'bg-primary' : 'bg-light-gray'
                   )}
                   onClick={handleShowSearchBox}
@@ -799,17 +793,17 @@ export function AWHeaderClient(props: AWHeaderProps): JSX.Element {
           <div className="relative w-full">
             <div
               className={classNames(
-                'bg-white absolute left-1/2 -translate-x-1/2 w-[900px] max-w-[calc(100vw-2rem)] transition-[height] duration-150 ease-[cubic-bezier(0,0,0.58,1)] origin-top shadow-[0_4px_20px_rgba(0,0,0,0.1)] z-40'
+                'absolute left-1/2 z-40 w-225 max-w-[calc(100vw-2rem)] origin-top -translate-x-1/2 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.1)] transition-[height] duration-150 ease-[cubic-bezier(0,0,0.58,1)]'
               )}
             >
               <div
                 className={classNames(
                   awHeaderMenuClasses.content,
-                  'py-l overflow-auto',
+                  'overflow-auto py-l',
                   showModal ? awHeaderMenuClasses.contentVisible : awHeaderMenuClasses.hidden
                 )}
               >
-                <div className="mx-auto max-w-[1220px]">
+                <div className="mx-auto max-w-305">
                   {mainMenuArray.map((mainGroup: AWHeaderProps, i: number) => (
                     <MegaMenuGroup
                       key={mainGroup.id ?? `mega-group-${i}`}
