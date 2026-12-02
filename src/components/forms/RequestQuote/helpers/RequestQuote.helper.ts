@@ -308,10 +308,8 @@ export const fieldsToValidatePerPage: Record<'homeowner' | 'professional', FlowF
   },
   professional: {
     0: ['about'],
-    1: ['first_name', 'last_name', 'email', 'project_type'],
+    1: ['trades', 'company', 'first_name', 'last_name', 'email', 'project_type'],
     2: [
-      'trades',
-      'company',
       'supplier',
       'supplier_name',
       'mobile_number',
