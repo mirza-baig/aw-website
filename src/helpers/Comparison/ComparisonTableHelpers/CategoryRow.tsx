@@ -85,17 +85,56 @@ const renderArrayEntry = (item: any, styles: Required<ComparisonCellStyles>) => 
   return renderText((item as string) || '-', styles);
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const renderArrayValue = (data: any[], styles: Required<ComparisonCellStyles>) => {
+/**
+ * Opt-in "+N more" collapse for link lists, matching the Within Series chart's
+ * NamedItemsCell. The caller owns `expanded` so it can size the row to fit.
+ */
+export type ComparisonCellCollapse = {
+  maxVisible: number;
+  expanded: boolean;
+  onToggle: () => void;
+};
+
+/** A list of product links (the Product Type rows) — the only arrays that collapse. */
+export const isCollapsibleList = (data: unknown): data is unknown[] =>
+  Array.isArray(data) &&
+  data.some((item) => !Array.isArray(item) && typeof item === 'object' && !!item?.href);
+
+const renderArrayValue = (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: any[],
+  styles: Required<ComparisonCellStyles>,
+  collapse?: ComparisonCellCollapse
+) => {
   if (data.length === 0) {
     return '-';
   }
-  return data.map((item, index) => (
-    <div className="py-xxxs" key={index}>
-      {/* There can be array of items or item as a string */}
-      {renderArrayEntry(item, styles)}
-    </div>
-  ));
+  const overflow = collapse && isCollapsibleList(data) ? data.length - collapse.maxVisible : 0;
+  const expanded = collapse?.expanded ?? false;
+  const visible = overflow > 0 && !expanded ? data.slice(0, collapse?.maxVisible) : data;
+
+  return (
+    <>
+      {visible.map((item, index) => (
+        <div className="py-xxxs" key={index}>
+          {/* There can be array of items or item as a string */}
+          {renderArrayEntry(item, styles)}
+        </div>
+      ))}
+      {overflow > 0 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            collapse?.onToggle();
+          }}
+          className="mt-1 cursor-pointer border-none bg-transparent p-0 text-[#F26924] underline"
+        >
+          {expanded ? 'show less' : `+${overflow} more`}
+        </button>
+      )}
+    </>
+  );
 };
 
 const renderPriceLevelValue = (
@@ -116,13 +155,14 @@ const renderPriceLevelValue = (
 
 const renderCellContent = (
   data: NonNullable<CategoryDataItem>,
-  styles: Required<ComparisonCellStyles>
+  styles: Required<ComparisonCellStyles>,
+  collapse?: ComparisonCellCollapse
 ) => {
   if (data.hasOwnProperty('priceLevel')) {
     return renderPriceLevelValue(data.priceLevel, styles);
   }
   if (Array.isArray(data)) {
-    return renderArrayValue(data, styles);
+    return renderArrayValue(data, styles, collapse);
   }
   if (typeof data === 'string') {
     return renderText(data || '-', styles);
@@ -154,16 +194,18 @@ const renderCellContent = (
  * Renders a single comparison-table cell value. Shared with ComparisonSeriesChart
  * (the redesigned series chart) so both layouts render the same object data
  * shapes produced by getComparisonObject/getValueByKey identically. Pass `styles`
- * to override the legacy table's typography.
+ * to override the legacy table's typography, and `collapse` to cut product
+ * link lists down to "+N more" (off by default, so the legacy table is unchanged).
  */
 export const renderComparisonCellValue = (
   data: CategoryDataItem,
-  styles?: ComparisonCellStyles
+  styles?: ComparisonCellStyles,
+  collapse?: ComparisonCellCollapse
 ) => {
   if (!data) {
     return <div className="flex min-h-[48px] items-center justify-center">-</div>;
   }
-  return <div>{renderCellContent(data, { ...DEFAULT_CELL_STYLES, ...styles })}</div>;
+  return <div>{renderCellContent(data, { ...DEFAULT_CELL_STYLES, ...styles }, collapse)}</div>;
 };
 
 export const CategoryRow = (

@@ -17,7 +17,7 @@ import { useWebsiteContext } from 'lib/website/WebsiteContext';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
-import { ComparisonCellStyles, renderComparisonCellValue } from './CategoryRow';
+import { ComparisonCellStyles, isCollapsibleList, renderComparisonCellValue } from './CategoryRow';
 import { getComparisonObject } from './ComparisonTable.helper';
 import { ComparisonSeriesChartFields, SeriesTitle } from './ComparisonTable.Types';
 import { Sitecore } from '.sitecore/AndersenWindows.model';
@@ -211,8 +211,31 @@ const buildLegendRows = (
   return rows;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const entryCount = (value: any): number => (Array.isArray(value) ? Math.max(value.length, 1) : 1);
+/** Product link lists show this many before "+N more" — same as the Within Series chart. */
+const maxVisibleLinks = (isMobile: boolean) => (isMobile ? 2 : 3);
+
+const cellKey = (rowKey: string, seriesIdx: number) => `${rowKey}:${seriesIdx}`;
+
+/**
+ * Lines a cell takes up as rendered: a collapsed link list shows `maxVisible`
+ * entries plus the "+N more" button; an expanded one shows every entry plus
+ * "show less".
+ */
+const visibleLineCount = (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  value: any,
+  maxVisible: number,
+  expanded: boolean
+): number => {
+  if (!Array.isArray(value)) {
+    return 1;
+  }
+  const total = Math.max(value.length, 1);
+  if (!isCollapsibleList(value) || total <= maxVisible) {
+    return total;
+  }
+  return (expanded ? total : maxVisible) + 1;
+};
 
 /**
  * Fixed (not min-) pixel height per legend row, shared by the legend label and
@@ -221,17 +244,20 @@ const entryCount = (value: any): number => (Array.isArray(value) ? Math.max(valu
  * per-row from the row's actual tallest value instead of one constant for
  * every row. Cells clip (`overflow-hidden`) rather than grow, so one card's
  * content can never push its own later rows out of alignment with the rest.
+ * Expanding a "+N more" cell grows its whole row, so every card stays aligned.
  */
 const computeRowHeights = (
   legendRows: LegendRow[],
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   comparisonObject: any,
   seriesCount: number,
-  isMobile: boolean
+  isMobile: boolean,
+  expandedCells: ReadonlySet<string>
 ): number[] => {
   const lineHeight = isMobile ? 24 : 30;
   const basePadding = isMobile ? 32 : 70;
   const baseMinHeight = isMobile ? 130 : 64;
+  const maxVisible = maxVisibleLinks(isMobile);
 
   return legendRows.map((row) => {
     if (row.kind === 'section') {
@@ -240,7 +266,8 @@ const computeRowHeights = (
     let maxEntries = 1;
     for (let seriesIdx = 0; seriesIdx < seriesCount; seriesIdx += 1) {
       const value = comparisonObject?.[row.fieldName]?.[seriesIdx];
-      maxEntries = Math.max(maxEntries, entryCount(value));
+      const expanded = expandedCells.has(cellKey(row.key, seriesIdx));
+      maxEntries = Math.max(maxEntries, visibleLineCount(value, maxVisible, expanded));
     }
     return Math.max(baseMinHeight, basePadding + maxEntries * lineHeight);
   });
@@ -449,6 +476,9 @@ type SeriesCardProps = {
   cardHeaderHeight: string;
   showDestinationCta: boolean;
   siteInfo: SiteInfo;
+  maxVisible: number;
+  expandedCells: ReadonlySet<string>;
+  onToggleCell: (key: string) => void;
 };
 
 const SeriesCard = ({
@@ -462,6 +492,9 @@ const SeriesCard = ({
   cardHeaderHeight,
   showDestinationCta,
   siteInfo,
+  maxVisible,
+  expandedCells,
+  onToggleCell,
 }: SeriesCardProps) => {
   const image = title?.image;
   return (
@@ -498,7 +531,12 @@ const SeriesCard = ({
           {row.kind === 'row' &&
             renderComparisonCellValue(
               comparisonObject[row.fieldName]?.[seriesIdx],
-              layout.cellStyles
+              layout.cellStyles,
+              {
+                maxVisible,
+                expanded: expandedCells.has(cellKey(row.key, seriesIdx)),
+                onToggle: () => onToggleCell(cellKey(row.key, seriesIdx)),
+              }
             )}
         </div>
       ))}
@@ -550,6 +588,18 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
   const scrollableSectionRef = useRef<HTMLDivElement>(null);
   const { siteInfo } = useWebsiteContext();
 
+  const [expandedCells, setExpandedCells] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleCell = (key: string) =>
+    setExpandedCells((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+
   const legendHeaderRef = useRef<HTMLDivElement>(null);
   const [legendHeaderHeight, setLegendHeaderHeight] = useState<number>();
   useEffect(() => {
@@ -579,7 +629,8 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
     legendRows,
     comparisonObject,
     seriesToCompare.length,
-    isMobile
+    isMobile,
+    expandedCells
   );
 
   const layout = LAYOUT[isMobile ? 'mobile' : 'desktop'];
@@ -645,6 +696,9 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
                     cardHeaderHeight={layout.cardHeaderHeight[ctaVariant]}
                     showDestinationCta={!!props.fields?.seriesDestinationCta?.value}
                     siteInfo={siteInfo}
+                    maxVisible={maxVisibleLinks(isMobile)}
+                    expandedCells={expandedCells}
+                    onToggleCell={toggleCell}
                   />
                 ))}
                 {/* ── Final column CTA ── */}
