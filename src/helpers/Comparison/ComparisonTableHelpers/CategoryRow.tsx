@@ -69,8 +69,12 @@ const renderNestedEntry = (
 };
 
 /** One entry of an array value: nested array, link object, or plain string. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const renderArrayEntry = (item: any, styles: Required<ComparisonCellStyles>) => {
+const renderArrayEntry = (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  item: any,
+  styles: Required<ComparisonCellStyles>,
+  linkClassName?: string
+) => {
   if (Array.isArray(item)) {
     return item.map((nested, nestedIndex) => renderNestedEntry(nested, nestedIndex, styles));
   }
@@ -78,7 +82,7 @@ const renderArrayEntry = (item: any, styles: Required<ComparisonCellStyles>) => 
     // Render array of links
     return (
       <div className={styles.linkClasses}>
-        <Link field={item} />
+        <Link field={item} className={linkClassName} />
       </div>
     );
   }
@@ -109,16 +113,19 @@ const renderArrayValue = (
   if (data.length === 0) {
     return '-';
   }
-  const overflow = collapse && isCollapsibleList(data) ? data.length - collapse.maxVisible : 0;
+  // Collapsible link lists also take the Within Series look: names stacked with
+  // no extra padding, underlined on hover.
+  const namedList = !!collapse && isCollapsibleList(data);
+  const overflow = namedList && collapse ? data.length - collapse.maxVisible : 0;
   const expanded = collapse?.expanded ?? false;
   const visible = overflow > 0 && !expanded ? data.slice(0, collapse?.maxVisible) : data;
 
   return (
     <>
       {visible.map((item, index) => (
-        <div className="py-xxxs" key={index}>
+        <div className={namedList ? undefined : 'py-xxxs'} key={index}>
           {/* There can be array of items or item as a string */}
-          {renderArrayEntry(item, styles)}
+          {renderArrayEntry(item, styles, namedList ? 'hover:underline' : undefined)}
         </div>
       ))}
       {overflow > 0 && (

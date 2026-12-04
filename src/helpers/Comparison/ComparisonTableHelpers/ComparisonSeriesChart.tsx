@@ -296,6 +296,8 @@ type ChartLayout = {
   exploreAllIcon: string;
   scrollAmount: number;
   cellStyles: ComparisonCellStyles;
+  /** Top inset (px) for product link lists, which are top-aligned across cards. */
+  linkListTopPadding: number;
 };
 
 const SWATCH_CLASSES =
@@ -321,6 +323,7 @@ const LAYOUT: Record<'mobile' | 'desktop', ChartLayout> = {
     cardImage: 'h-[92px]',
     cardTitle: 'text-[16px]',
     cell: 'text-[12px]',
+    linkListTopPadding: 16,
     cardCta: 'mt-1',
     exploreAll: 'min-w-[145px] w-[145px]',
     exploreAllIcon: 'h-6 w-6',
@@ -353,6 +356,7 @@ const LAYOUT: Record<'mobile' | 'desktop', ChartLayout> = {
     cardImage: 'h-[140px]',
     cardTitle: 'text-[18px]',
     cell: 'text-[14px]',
+    linkListTopPadding: 32,
     cardCta: 'mt-3',
     exploreAll: 'min-w-[163px] w-[163px]',
     exploreAllIcon: 'h-9 w-9',
@@ -522,24 +526,27 @@ const SeriesCard = ({
         </div>
       </div>
 
-      {legendRows.map((row, rowIdx) => (
-        <div
-          key={row.key}
-          style={{ height: rowHeights[rowIdx] }}
-          className={`flex w-full shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden border-b border-[#CCC] font-serif! py-3 text-center ${layout.cell}`}
-        >
-          {row.kind === 'row' &&
-            renderComparisonCellValue(
-              comparisonObject[row.fieldName]?.[seriesIdx],
-              layout.cellStyles,
-              {
+      {legendRows.map((row, rowIdx) => {
+        const value = row.kind === 'row' ? comparisonObject[row.fieldName]?.[seriesIdx] : undefined;
+        const isLinkList = isCollapsibleList(value);
+        return (
+          <div
+            key={row.key}
+            style={{
+              height: rowHeights[rowIdx],
+              paddingTop: isLinkList ? layout.linkListTopPadding : undefined,
+            }}
+            className={`flex w-full shrink-0 flex-col items-center gap-0.5 overflow-hidden border-b border-[#CCC] font-serif! py-3 text-center ${isLinkList ? 'justify-start' : 'justify-center'} ${layout.cell}`}
+          >
+            {row.kind === 'row' &&
+              renderComparisonCellValue(value, layout.cellStyles, {
                 maxVisible,
                 expanded: expandedCells.has(cellKey(row.key, seriesIdx)),
                 onToggle: () => onToggleCell(cellKey(row.key, seriesIdx)),
-              }
-            )}
-        </div>
-      ))}
+              })}
+          </div>
+        );
+      })}
 
       {showDestinationCta && title?.url?.value?.href && (
         <div className={`flex w-full items-stretch justify-center ${layout.cardCta}`}>
