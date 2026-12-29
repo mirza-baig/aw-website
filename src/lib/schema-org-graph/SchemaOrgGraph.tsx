@@ -1,5 +1,4 @@
-import { Page } from '@sitecore-content-sdk/nextjs';
-import { buildSitecoreItemCacheTag } from 'lib/cache/build-sitecore-item-cache-tag';
+import { buildSitecoreItemCacheTag, Page } from '@sitecore-content-sdk/nextjs';
 import { ItemFieldResult } from 'lib/graphql/types/item-field-result';
 import sitecoreClient from 'lib/sitecore-client';
 import { Item } from 'lib/types/item';

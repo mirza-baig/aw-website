@@ -1,9 +1,10 @@
 'use server';
 
-import { buildSitecoreItemCacheTag } from 'lib/cache/build-sitecore-item-cache-tag';
+import { buildSitecoreItemCacheTag } from '@sitecore-content-sdk/nextjs';
 import { ItemChildrenService } from 'lib/graphql/item-children-service';
 import sitecoreClient from 'lib/sitecore-client';
 import { cacheTag } from 'next/cache';
+
 import { CountryItem, StateItem } from './address-field-types';
 
 type DatasourceResult = {

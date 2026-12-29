@@ -1,9 +1,9 @@
+import { buildSitecoreItemCacheTag } from '@sitecore-content-sdk/nextjs';
 import { ItemChildrenService } from 'lib/graphql/item-children-service';
 import sitecoreClient from 'lib/sitecore-client';
+import { cacheTag } from 'next/cache';
 
 import { Sitecore } from '.sitecore/AndersenWindows.model';
-import { buildSitecoreItemCacheTag } from 'lib/cache/build-sitecore-item-cache-tag';
-import { cacheTag } from 'next/cache';
 
 export type ButtonCardItem = Sitecore.Forms.GenericFormBuilder.Datasources.ButtonCardItem & {
   id: string;
@@ -73,7 +73,7 @@ export async function getButtonCardItems(parentId: string): Promise<ButtonCardIt
   }));
 
   options.forEach((option) => {
-    cacheTag(buildSitecoreItemCacheTag({ itemId: option.id, locale: 'en' }))
+    cacheTag(buildSitecoreItemCacheTag({ itemId: option.id, locale: 'en' }));
   });
 
   return options;

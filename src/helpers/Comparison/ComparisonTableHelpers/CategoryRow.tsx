@@ -89,17 +89,12 @@ const renderArrayEntry = (
   return renderText((item as string) || '-', styles);
 };
 
-/**
- * Opt-in "+N more" collapse for link lists, matching the Within Series chart's
- * NamedItemsCell. The caller owns `expanded` so it can size the row to fit.
- */
 export type ComparisonCellCollapse = {
   maxVisible: number;
   expanded: boolean;
   onToggle: () => void;
 };
 
-/** A list of product links (the Product Type rows) — the only arrays that collapse. */
 export const isCollapsibleList = (data: unknown): data is unknown[] =>
   Array.isArray(data) &&
   data.some((item) => !Array.isArray(item) && typeof item === 'object' && !!item?.href);
@@ -122,8 +117,15 @@ const renderArrayValue = (
 
   return (
     <>
-      {visible.map((item, index) => (
-        <div className={namedList ? undefined : 'py-xxxs'} key={index}>
+      {visible.map((item) => (
+        <div
+          className={namedList ? undefined : 'py-xxxs'}
+          key={
+            typeof item === 'string'
+              ? item
+              : `${item?.text ?? ''}|${item?.href ?? JSON.stringify(item)}`
+          }
+        >
           {/* There can be array of items or item as a string */}
           {renderArrayEntry(item, styles, namedList ? 'hover:underline' : undefined)}
         </div>
@@ -201,8 +203,7 @@ const renderCellContent = (
  * Renders a single comparison-table cell value. Shared with ComparisonSeriesChart
  * (the redesigned series chart) so both layouts render the same object data
  * shapes produced by getComparisonObject/getValueByKey identically. Pass `styles`
- * to override the legacy table's typography, and `collapse` to cut product
- * link lists down to "+N more" (off by default, so the legacy table is unchanged).
+ * to override the legacy table's typography.
  */
 export const renderComparisonCellValue = (
   data: CategoryDataItem,
@@ -210,7 +211,7 @@ export const renderComparisonCellValue = (
   collapse?: ComparisonCellCollapse
 ) => {
   if (!data) {
-    return <div className="flex min-h-[48px] items-center justify-center">-</div>;
+    return <div className="flex min-h-12 items-center justify-center">-</div>;
   }
   return <div>{renderCellContent(data, { ...DEFAULT_CELL_STYLES, ...styles }, collapse)}</div>;
 };
@@ -228,7 +229,7 @@ export const CategoryRow = (
           >
             {renderComparisonCellValue(_data)}
             {props.data?.length < props.totalNumberOfSeries && index === props.data?.length - 1 && (
-              <div className="absolute left-full top-0 w-full pl-xxs pr-xs">&nbsp;</div>
+              <div className="absolute top-0 left-full w-full pr-xs pl-xxs">&nbsp;</div>
             )}
           </div>
         ))}

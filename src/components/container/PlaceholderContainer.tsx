@@ -1,6 +1,5 @@
-import { AppPlaceholder } from '@sitecore-content-sdk/nextjs';
+import { AppPlaceholder, buildSitecoreItemCacheTag } from '@sitecore-content-sdk/nextjs';
 import { ComponentProps } from 'lib/component-props';
-import { buildSitecoreItemCacheTag } from 'lib/cache/build-sitecore-item-cache-tag';
 import { ItemFields } from 'lib/graphql/item-fetcher/item';
 import { ItemBatch } from 'lib/graphql/item-fetcher/item-batch';
 import { mapItemFieldResultsToObject } from 'lib/graphql/mappers/map-item-field-results-to-object';

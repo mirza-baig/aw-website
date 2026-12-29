@@ -15,8 +15,7 @@ import { Sitecore } from '.sitecore/AndersenWindows.model';
 export type ComparisonTableProductsProps =
   Sitecore.Components.Product.ComparisonTable.ComparisonProductTable & ComponentProps;
 export type SwatchItemTypes =
-  | Sitecore.Elements.Swatches.SwatchCollection
-  | Sitecore.Elements.Swatches.Swatch;
+  Sitecore.Elements.Swatches.SwatchCollection | Sitecore.Elements.Swatches.Swatch;
 
 type SwatchItemMatch =
   | { matched: true; type: 'SwatchCollection'; item: Sitecore.Elements.Swatches.SwatchCollection }
@@ -93,8 +92,7 @@ const getValueByKey = (object: Item, key: string): string | string[] | ImageFiel
           ),
         };
       }
-      // Product Type rows (windowsProductTypes / doorsProductTypes) list each product in the
-      // series by its own name, linked to its PDP — same as the Within Series chart.
+      // In order to render product type links we need to lookup for windowsProductTypes or doorsProductTypes key
       if (key === 'windowsProductTypes' || key === 'doorsProductTypes') {
         const typeList = (object.fields?.[key] as any[] | undefined) ?? [];
         return typeList.map(getProductTypeLink).filter(Boolean);
@@ -239,12 +237,6 @@ const ProductTypeConstants = {
   'Sandbox Window': 'exteriorDoorProductType',
 };
 
-/**
- * Display entry for one product in a series' Product Type row. Text is the GPDS
- * "Product Name" (e.g. "Narroline® Gliding Patio Door"), falling back to the
- * category name only when productName isn't authored. Returns a link when the
- * product has a PDP link, plain text otherwise, and undefined when there's no name.
- */
 export const getProductTypeLink = (
   product: any
 ): { href: string; text: string } | string | undefined => {

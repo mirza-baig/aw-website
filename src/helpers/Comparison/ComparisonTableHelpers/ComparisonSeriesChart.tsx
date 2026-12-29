@@ -211,16 +211,10 @@ const buildLegendRows = (
   return rows;
 };
 
-/** Product link lists show this many before "+N more" — same as the Within Series chart. */
 const maxVisibleLinks = (isMobile: boolean) => (isMobile ? 2 : 3);
 
 const cellKey = (rowKey: string, seriesIdx: number) => `${rowKey}:${seriesIdx}`;
 
-/**
- * Lines a cell takes up as rendered: a collapsed link list shows `maxVisible`
- * entries plus the "+N more" button; an expanded one shows every entry plus
- * "show less".
- */
 const visibleLineCount = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   value: any,
@@ -244,7 +238,6 @@ const visibleLineCount = (
  * per-row from the row's actual tallest value instead of one constant for
  * every row. Cells clip (`overflow-hidden`) rather than grow, so one card's
  * content can never push its own later rows out of alignment with the rest.
- * Expanding a "+N more" cell grows its whole row, so every card stays aligned.
  */
 const computeRowHeights = (
   legendRows: LegendRow[],
@@ -296,7 +289,6 @@ type ChartLayout = {
   exploreAllIcon: string;
   scrollAmount: number;
   cellStyles: ComparisonCellStyles;
-  /** Top inset (px) for product link lists, which are top-aligned across cards. */
   linkListTopPadding: number;
 };
 
@@ -384,21 +376,21 @@ const ChartIntro = ({ fields, layout }: { fields: ChartFields; layout: ChartLayo
         <Text
           tag="h4"
           field={chartEyebrow}
-          className={`font-serif! font-bold uppercase tracking-[0.9px] text-[#F26924] ${layout.eyebrow}`}
+          className={`font-serif! font-bold tracking-[0.9px] text-[#F26924] uppercase ${layout.eyebrow}`}
         />
       )}
       {chartTitle?.value && (
         <Text
           tag="h2"
           field={chartTitle}
-          className={`font-sans! font-bold line-clamp-3 ${layout.title}`}
+          className={`line-clamp-3 font-sans! font-bold ${layout.title}`}
         />
       )}
       {chartDescription?.value && (
         <Text
           tag="p"
           field={chartDescription}
-          className={`text-[#555] font-serif! leading-snug ${layout.description}`}
+          className={`font-serif! leading-snug text-[#555] ${layout.description}`}
         />
       )}
       {chartCtaLink?.value?.href && (
@@ -415,7 +407,7 @@ const ChartIntro = ({ fields, layout }: { fields: ChartFields; layout: ChartLayo
 
 const LegendRowLabel = ({ row, layout }: { row: LegendRow; layout: ChartLayout }) => (
   <>
-    <span className={row.kind === 'section' ? 'font-bold uppercase tracking-wide' : ''}>
+    <span className={row.kind === 'section' ? 'font-bold tracking-wide uppercase' : ''}>
       {row.label}
     </span>
     {row.cta?.href && (
@@ -438,7 +430,7 @@ const ScrollButton = ({
   <button
     type="button"
     onClick={onClick}
-    className={`absolute ${direction === 'left' ? 'left-0' : 'right-0'} top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-md border border-[#E0E0E0] text-[#000000] hover:bg-[#000000] hover:text-white transition-colors duration-200`}
+    className={`absolute ${direction === 'left' ? 'left-0' : 'right-0'} top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#E0E0E0] bg-white/90 text-black shadow-md transition-colors duration-200 hover:bg-black hover:text-white`}
     aria-label={`Scroll ${direction}`}
   >
     <svg
@@ -503,7 +495,7 @@ const SeriesCard = ({
   const image = title?.image;
   return (
     <div
-      className={`flex flex-col items-start rounded bg-white border border-[#EAEAEA] shadow-[0px_4px_12px_rgba(0,0,0,0.04)] ${layout.card}`}
+      className={`flex flex-col items-start rounded border border-[#EAEAEA] bg-white shadow-[0px_4px_12px_rgba(0,0,0,0.04)] ${layout.card}`}
     >
       <div
         style={cardHeaderStyle}
@@ -536,7 +528,7 @@ const SeriesCard = ({
               height: rowHeights[rowIdx],
               paddingTop: isLinkList ? layout.linkListTopPadding : undefined,
             }}
-            className={`flex w-full shrink-0 flex-col items-center gap-0.5 overflow-hidden border-b border-[#CCC] font-serif! py-3 text-center ${isLinkList ? 'justify-start' : 'justify-center'} ${layout.cell}`}
+            className={`flex w-full shrink-0 flex-col items-center gap-0.5 overflow-hidden border-b border-[#CCC] py-3 text-center font-serif! ${isLinkList ? 'justify-start' : 'justify-center'} ${layout.cell}`}
           >
             {row.kind === 'row' &&
               renderComparisonCellValue(value, layout.cellStyles, {
@@ -553,7 +545,7 @@ const SeriesCard = ({
           <LinkWrapper
             field={title.url}
             ariaLabel={{ value: title.title ?? '' }}
-            className="flex w-full items-center justify-center gap-1 whitespace-normal rounded-lg border-4 border-theme-btn-border bg-theme-btn-bg px-m py-[9px] text-center font-sans text-button font-heavy text-theme-btn-text no-underline hover:border-theme-btn-border-hover hover:bg-theme-btn-bg-hover hover:text-theme-btn-text-hover"
+            className="flex w-full items-center justify-center gap-1 rounded-lg border-4 border-theme-btn-border bg-theme-btn-bg px-m py-[9px] text-center font-sans text-button font-heavy whitespace-normal text-theme-btn-text no-underline hover:border-theme-btn-border-hover hover:bg-theme-btn-bg-hover hover:text-theme-btn-text-hover"
           >
             <SvgIcon icon="arrow" className="ml-xxxs" />
           </LinkWrapper>
@@ -570,7 +562,7 @@ const ExploreAllCard = ({ field, layout }: { field: LinkField; layout: ChartLayo
     <LinkWrapper
       field={field}
       ariaLabel={{ value: 'Explore all series' }}
-      className="flex flex-col items-center justify-center gap-2 px-2 font-serif! text-[#666] line-clamp-2 text-[14px]"
+      className="line-clamp-2 flex flex-col items-center justify-center gap-2 px-2 font-serif! text-[14px] text-[#666]"
     >
       <span
         className={`inline-flex items-center justify-center rounded-full border border-[#E0E0E0] ${layout.exploreAllIcon}`}
@@ -669,7 +661,7 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
                 <div
                   key={row.key}
                   style={{ height: rowHeights[rowIdx] }}
-                  className="flex flex-col justify-center overflow-hidden border-b border-[#CCC] font-serif! py-3 text-[14px]"
+                  className="flex flex-col justify-center overflow-hidden border-b border-[#CCC] py-3 font-serif! text-[14px]"
                 >
                   <LegendRowLabel row={row} layout={layout} />
                 </div>
@@ -677,7 +669,7 @@ export const ComparisonSeriesChart = (props: ComparisonSeriesChartProps) => {
             </div>
 
             {/* ── Series cards ── */}
-            <div className="relative flex-1 min-w-0">
+            <div className="relative min-w-0 flex-1">
               {!isMobile && (
                 <>
                   <ScrollButton direction="left" onClick={() => scrollBy(-layout.scrollAmount)} />

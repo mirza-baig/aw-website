@@ -1,5 +1,4 @@
-import { ComponentRendering } from '@sitecore-content-sdk/nextjs';
-import { buildSitecoreItemCacheTag } from 'lib/cache/build-sitecore-item-cache-tag';
+import { buildSitecoreItemCacheTag, ComponentRendering } from '@sitecore-content-sdk/nextjs';
 import { ComponentProps } from 'lib/component-props';
 import { buildBoostExpression } from 'lib/coveo/build-boost-expression';
 import { buildFilterExpression } from 'lib/coveo/build-filter-expression';

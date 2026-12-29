@@ -31,8 +31,6 @@ export const Debug = {
       accessToken: debug(`${defaultNamespace}:api:coveo:access-token`),
       sitemap: debug(`${defaultNamespace}:api:coveo:sitemap`),
     },
-    shareARLink: debug(`${defaultNamespace}:api:share-ar-link`),
-    zippopotam: debug(`${defaultNamespace}:api:zippopotam`),
     customForms: {
       submitActions: {
         saveToDatabase: debug(
@@ -62,5 +60,10 @@ export const Debug = {
         ),
       },
     },
+    revalidate: {
+      sitecoreSave: debug(`${defaultNamespace}:api:revalidate:sitecore-save`),
+    },
+    shareARLink: debug(`${defaultNamespace}:api:share-ar-link`),
+    zippopotam: debug(`${defaultNamespace}:api:zippopotam`),
   },
 };
